@@ -11,7 +11,7 @@ Personalised murder mystery party kits. Customers pick a story, describe their g
 5. **Checking** (`src/lib/pipeline.ts`): code checks (every guest present, unique names, secrets kept, no broken names) then an AI review against the story rules. Failing parts are rewritten once; a second failure goes to a person (`needs_review` + admin email).
 6. **PDFs** (`src/lib/pdf/`): host guide, invitations, character booklets, evidence pack with vote envelopes, accusation slips and name tags, newspaper, and a zip of each guest's own files.
 7. **Delivery**: email with a private download link (`/kit/[orderId]?t=...`).
-8. **Cron** (`/api/cron/process`, every 10 minutes): retries unfinished kits, sends the day-before reminder and the day-after review request, and deletes photos and guest details 30 days after the party.
+8. **Cron** (`/api/cron/process`, daily at 6 am NZ time so it also works on the free Hobby plan; on Pro you can change `vercel.json` to `*/10 * * * *` for faster retries): retries unfinished kits, sends the day-before reminder and the day-after review request, and deletes photos and guest details 30 days after the party.
 
 Stories live in `engines/*.json`. Each is a fixed plot with six core roles, up to ten optional roles, evidence per round, two group votes, and a solution. `npm run check:engines` proves each story has exactly one possible killer at every guest count from 6 to 16.
 
