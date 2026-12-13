@@ -2,7 +2,7 @@ import { getStore } from "@/lib/store";
 import { processOrder } from "@/lib/pipeline";
 import { sendReminderEmail, sendReviewRequestEmail } from "@/lib/email";
 
-export const maxDuration = 800;
+export const maxDuration = 300; // Hobby plan maximum; can go up to 800 on Pro
 
 const DAY = 24 * 60 * 60 * 1000;
 

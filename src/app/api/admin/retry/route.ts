@@ -3,7 +3,7 @@ import { getStore } from "@/lib/store";
 import { processOrder } from "@/lib/pipeline";
 import { sendKitEmail } from "@/lib/email";
 
-export const maxDuration = 800;
+export const maxDuration = 300; // Hobby plan maximum; can go up to 800 on Pro
 
 /** Admin actions: retry a kit, resend the email, or mark refunded. */
 export async function POST(request: Request) {

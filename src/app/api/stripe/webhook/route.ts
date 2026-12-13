@@ -4,7 +4,7 @@ import { getStripe } from "@/lib/payments";
 import { getStore } from "@/lib/store";
 import { processOrder } from "@/lib/pipeline";
 
-export const maxDuration = 800;
+export const maxDuration = 300; // Hobby plan maximum; can go up to 800 on Pro
 
 /** Stripe tells us an order was paid; mark it and start building the kit. */
 export async function POST(request: Request) {
