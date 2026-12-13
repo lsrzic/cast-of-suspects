@@ -169,54 +169,77 @@ export default function OrderForm({
   };
 
   return (
-    <div className="mt-8" onInput={() => setTouched(true)} onChange={() => setTouched(true)}>
+    <div className="mt-2" onInput={() => setTouched(true)} onChange={() => setTouched(true)}>
       {savedDraft && !draftDismissed && !touched && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold bg-white p-4 text-sm">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/60 bg-white p-4 text-sm shadow-sm">
           <span>You started personalising this story before. Pick up where you left off? (Photos need adding again.)</span>
           <span className="flex gap-2">
-            <button type="button" className="btn px-3 py-1" onClick={restoreDraft}>
+            <button type="button" className="btn px-3.5 py-1.5 text-xs" onClick={restoreDraft}>
               Restore
             </button>
-            <button type="button" className="btn-ghost px-3 py-1" onClick={() => setDraftDismissed(true)}>
+            <button type="button" className="btn-ghost px-3.5 py-1.5 text-xs" onClick={() => setDraftDismissed(true)}>
               Start fresh
             </button>
           </span>
         </div>
       )}
-      <ol className="mb-8 grid grid-cols-4 gap-2 text-xs font-bold sm:text-sm">
+      <ol className="mb-8 grid grid-cols-4 gap-2.5 text-xs font-bold sm:text-sm">
         {STEPS.map((s, i) => (
-          <li key={s} className={`border-t-4 pt-2 ${i <= step ? "border-plum text-plum" : "border-line text-muted"}`}>
-            {i + 1}. {s}
+          <li
+            key={s}
+            className={`border-t-4 pt-2.5 transition ${
+              i < step
+                ? "border-gold text-plum"
+                : i === step
+                  ? "border-plum text-plum"
+                  : "border-line text-muted"
+            }`}
+          >
+            <span className="mr-1 font-serif">{i + 1}.</span>
+            {s}
           </li>
         ))}
       </ol>
 
       {step === 0 && (
         <section>
-          <p className="mb-6 text-muted">
-            Tell us about each guest. The more you share, the funnier their character. Keep in-jokes kind, everyone will read them!
+          <p className="mb-6 leading-relaxed text-muted">
+            Tell us about each guest. The more you share, the funnier their character. Keep in-jokes kind — everyone will read them!
           </p>
           <div className="space-y-6">
             {guests.map((g, i) => (
-              <div key={g.id} className="rounded-lg border border-line bg-white p-5">
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="font-display text-xl text-plum">Guest {i + 1}</p>
-                  {guests.length > min && (
-                    <button type="button" onClick={() => removeGuest(g.id)} className="text-sm text-muted hover:text-plum">
-                      Remove
-                    </button>
-                  )}
+              <div
+                key={g.id}
+                className="rounded-xl border border-line bg-white/95 p-5 shadow-[0_8px_22px_-14px_rgba(31,25,35,0.16)] sm:p-6"
+              >
+                <div className="mb-4 flex items-center justify-between border-b border-line/70 pb-3">
+                  <p className="font-display text-xl text-plum">
+                    {g.name.trim() ? g.name : `Guest ${i + 1}`}
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <span className="font-serif text-xs font-bold tracking-[0.14em] text-gold uppercase">
+                      Suspect {String(i + 1).padStart(2, "0")}
+                    </span>
+                    {guests.length > min && (
+                      <button type="button" onClick={() => removeGuest(g.id)} className="text-sm text-muted transition hover:text-crimson">
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-[120px_1fr]">
-                  <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-line bg-paper text-center text-xs text-muted hover:border-plum">
+                  <label className="group flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-line bg-paper text-center text-xs text-muted transition hover:border-plum hover:bg-paper-deep/50">
                     {g.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={g.photoUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <span>
-                        Add photo
-                        <br />
-                        (optional)
+                      <span className="flex flex-col items-center gap-1.5 px-2">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="text-gold transition group-hover:text-plum">
+                          <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
+                          <circle cx="12" cy="13" r="3.2" />
+                        </svg>
+                        <span className="font-bold text-ink/75">Add photo</span>
+                        <span className="text-[11px] text-muted">(optional)</span>
                       </span>
                     )}
                     <input

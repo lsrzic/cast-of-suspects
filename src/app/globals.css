@@ -2,33 +2,90 @@
 
 @theme inline {
   --color-plum: #4a1d3f;
-  --color-plum-dark: #2a1024;
-  --color-gold: #b8892d;
-  --color-paper: #fbf7ef;
-  --color-ink: #1f1a24;
-  --color-muted: #6b6370;
-  --color-line: #e3d9c8;
+  --color-plum-dark: #260f20;
+  --color-plum-deeper: #180914;
+  --color-gold: #b5852a;
+  --color-gold-light: #dfba6b;
+  --color-crimson: #8c2323;
+  --color-paper: #faf5eb;
+  --color-paper-deep: #f2e8d6;
+  --color-ink: #1f1923;
+  --color-muted: #5f5663;
+  --color-line: #dfd3bf;
   --font-sans: var(--font-body);
+  --font-serif: var(--font-editorial);
   --font-display: var(--font-display);
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+html {
+  scroll-behavior: smooth;
 }
 
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  background-image: radial-gradient(circle at 20% 0%, rgba(181, 133, 42, 0.06), transparent 48%),
+    radial-gradient(circle at 85% 30%, rgba(74, 29, 63, 0.04), transparent 42%);
+}
+
+/* Tactile fine-grain overlay for dark theatrical sections */
+.velvet-surface {
+  background-color: var(--color-plum-dark);
+  background-image:
+    radial-gradient(ellipse 75% 65% at 78% 35%, rgba(181, 133, 42, 0.16), transparent 68%),
+    radial-gradient(ellipse 65% 75% at 15% 85%, rgba(92, 34, 76, 0.45), transparent 70%),
+    linear-gradient(180deg, #240d1e 0%, #1a0a16 100%);
+}
+
+.parchment-band {
+  background-color: var(--color-paper-deep);
+  background-image: linear-gradient(180deg, rgba(255, 252, 246, 0.55) 0%, rgba(242, 232, 214, 0.9) 100%);
+}
+
+/* Editorial buttons */
 .btn {
-  @apply inline-flex items-center justify-center rounded-md bg-plum px-5 py-3 font-bold text-white shadow-sm transition hover:bg-plum-dark disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-plum px-5 py-3 text-sm font-bold tracking-wide text-paper shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-plum-dark hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-50;
 }
+
+.btn-gold {
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-gold-light px-6 py-3.5 text-sm font-bold tracking-wide text-plum-deeper shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-paper hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
+}
+
 .btn-ghost {
-  @apply inline-flex items-center justify-center rounded-md border border-plum px-5 py-3 font-bold text-plum transition hover:bg-plum hover:text-white;
+  @apply inline-flex items-center justify-center gap-2 rounded-md border border-plum/70 bg-transparent px-5 py-3 text-sm font-bold tracking-wide text-plum transition duration-200 hover:-translate-y-0.5 hover:border-plum hover:bg-plum hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum;
 }
+
+.btn-ghost-light {
+  @apply inline-flex items-center justify-center gap-2 rounded-md border border-paper/45 bg-paper/5 px-6 py-3.5 text-sm font-bold tracking-wide text-paper backdrop-blur-xs transition duration-200 hover:-translate-y-0.5 hover:border-paper hover:bg-paper hover:text-plum-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
+}
+
+/* Bookplate frame for editorial artwork */
+.bookplate {
+  @apply relative overflow-hidden rounded-xl border border-line bg-paper shadow-[0_14px_34px_-14px_rgba(31,25,35,0.22)];
+}
+
+.bookplate-dark {
+  @apply relative overflow-hidden rounded-xl border border-gold-light/25 bg-plum-deeper shadow-[0_24px_56px_-18px_rgba(0,0,0,0.65)];
+}
+
+/* Form controls */
 .field {
-  @apply w-full rounded-md border border-line bg-white px-3 py-2 text-ink outline-none focus:border-plum focus:ring-2 focus:ring-plum/20;
+  @apply w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-ink shadow-[inset_0_1px_2px_rgba(31,25,35,0.04)] transition outline-none placeholder:text-muted/60 focus:border-plum focus:ring-2 focus:ring-plum/20;
 }
+
 .label {
-  @apply mb-1 block text-sm font-bold text-ink;
+  @apply mb-1.5 block text-sm font-bold text-ink;
 }
+
+/* Ornamental section divider */
+.ornament-rule {
+  @apply flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-gold uppercase;
+}
+.ornament-rule::after {
+  content: "";
+  @apply h-px flex-1 bg-line;
+}
+
 .prose-legal h2 {
   @apply mt-8 mb-2 font-display text-2xl text-plum;
 }

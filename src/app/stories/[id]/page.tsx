@@ -1,7 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ENGINES, getEngine, resolveEngine, defaultCustomisation } from "@/lib/engines";
+import { getStoryArt } from "@/lib/story-art";
 
 export function generateStaticParams() {
   return ENGINES.map((e) => ({ id: e.id }));
@@ -27,69 +29,202 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
   const base = getEngine(id);
   if (!base) notFound();
   const e = resolveEngine(base, defaultCustomisation(base));
+  const art = getStoryArt(e.id);
+  const otherStories = ENGINES.filter((other) => other.id !== e.id);
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14">
-      <Link href="/#stories" className="text-sm font-bold text-plum">
-        ← All stories
-      </Link>
-      <p className="mt-6 text-xs font-bold tracking-widest text-gold uppercase">
-        {e.players.min}–{e.players.max} guests · {e.duration_minutes[0] / 60}–{e.duration_minutes[1] / 60} hours · {e.age_rating}
-      </p>
-      <h1 className="mt-2 font-display text-5xl text-plum">{e.title}</h1>
-      <p className="mt-4 text-xl">{e.tagline}</p>
-      <p className="mt-4 max-w-3xl text-muted">{e.blurb}</p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href={`/stories/${e.id}/create`} className="btn">
-          Personalise this story
-        </Link>
-        <a href="/sample/sample-kit.pdf" target="_blank" className="inline-flex items-center rounded-md border border-plum px-5 py-3 font-bold text-plum transition hover:bg-plum hover:text-paper">
-          See a free sample
-        </a>
-        <span className="self-center text-sm text-muted">NZ$79 for up to 10 guests · NZ$99 for 11 to 16</span>
-      </div>
+    <>
+      {/* Illustrated Story Hero */}
+      <section className="velvet-surface text-paper">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
+          <Link
+            href="/#stories"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-gold-light transition hover:text-paper"
+          >
+            ← All stories
+          </Link>
 
-      <div className="mt-14 grid gap-10 md:grid-cols-2">
-        <section>
-          <h2 className="font-display text-3xl text-plum">The suspects</h2>
-          <p className="mt-2 text-muted">Six main suspects, each played by one of your guests and built from their real quirks.</p>
-          <ul className="mt-6 space-y-4">
-            {e.core_roles.map((r) => (
-              <li key={r.id} className="rounded-lg border border-line bg-white p-4">
-                <p className="font-bold text-plum">{r.title.replace(" (the killer)", "")}</p>
-                <p className="text-muted">{r.summary}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm text-muted">
-            More than six guests? Extras play one of {e.optional_roles.length} smaller roles, like {e.optional_roles
-              .slice(0, 3)
-              .map((o) => o.title)
-              .join(", ")}
-            , each with a secret and a clue of their own.
-          </p>
-        </section>
-        <section>
-          <h2 className="font-display text-3xl text-plum">What&apos;s in the kit</h2>
-          <ul className="mt-6 space-y-3">
-            {INCLUDED.map((i) => (
-              <li key={i} className="flex gap-3">
-                <span className="text-gold">✦</span>
-                <span>{i}</span>
-              </li>
-            ))}
-          </ul>
-          <h2 className="mt-10 font-display text-3xl text-plum">Make it yours</h2>
-          <ul className="mt-6 space-y-3">
-            {[...e.customisable.map((c) => c.label), "Your family pet and what's for dinner", "The tone: cosy, classic or spooky", "Who the killer is, or leave it to chance"].map((i) => (
-              <li key={i} className="flex gap-3">
-                <span className="text-gold">✦</span>
-                <span>{i}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-8 grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+            <div>
+              <p className="text-xs font-bold tracking-[0.2em] text-gold-light uppercase">
+                {art.eyebrow} · {e.players.min}–{e.players.max} guests · {e.duration_minutes[0] / 60}–{e.duration_minutes[1] / 60} hours · {e.age_rating}
+              </p>
+              <h1 className="mt-3 font-display text-4xl leading-[1.08] tracking-[-0.015em] text-paper sm:text-5xl lg:text-6xl">
+                {e.title}
+              </h1>
+              <p className="mt-4 font-serif text-xl leading-relaxed text-gold-light/95">{e.tagline}</p>
+              <p className="mt-4 max-w-xl leading-relaxed text-paper/80">{e.blurb}</p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link href={`/stories/${e.id}/create`} className="btn-gold">
+                  Personalise this story
+                </Link>
+                <a href="/sample/sample-kit.pdf" target="_blank" className="btn-ghost-light">
+                  See a free sample
+                </a>
+              </div>
+              <p className="mt-4 text-sm text-paper/65">
+                NZ$79 for up to 10 guests · NZ$99 for 11 to 16 · Instant printable PDF kit
+              </p>
+            </div>
+
+            <figure className="bookplate-dark">
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <Image
+                  src={art.image}
+                  alt={art.alt}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 48vw"
+                  preload
+                  fetchPriority="high"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="border-t border-gold-light/15 bg-plum-deeper/90 px-5 py-3.5 text-sm text-paper/80">
+                <span className="font-bold text-gold-light">Suggested dress code:</span>{" "}
+                <span className="font-serif italic">{e.default_dress_code}</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-6xl px-5 py-16">
+        <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr]">
+          {/* Suspects */}
+          <section>
+            <p className="ornament-rule">The cast</p>
+            <h2 className="mt-3 font-display text-3xl text-plum sm:text-4xl">The suspects</h2>
+            <p className="mt-2 text-muted">
+              Six main suspects, each played by one of your guests and rewritten around their real job, hobbies and family in-jokes.
+            </p>
+            <ul className="mt-7 space-y-4">
+              {e.core_roles.map((r, idx) => (
+                <li
+                  key={r.id}
+                  className="rounded-xl border border-line bg-white/90 p-5 shadow-[0_6px_18px_-12px_rgba(31,25,35,0.16)]"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-bold text-plum">{r.title.replace(" (the killer)", "")}</p>
+                    <span className="shrink-0 font-serif text-xs font-bold tracking-[0.15em] text-gold uppercase">
+                      Suspect 0{idx + 1}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">{r.summary}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 rounded-xl border border-line bg-paper-deep/75 p-5 text-sm text-ink/85">
+              <p className="font-bold text-plum">Hosting more than six guests?</p>
+              <p className="mt-1 leading-relaxed text-muted">
+                Extra guests play one of {e.optional_roles.length} smaller roles — like{" "}
+                {e.optional_roles
+                  .slice(0, 3)
+                  .map((o) => o.title)
+                  .join(", ")}{" "}
+                — each with a secret and a clue of their own.
+              </p>
+            </div>
+          </section>
+
+          {/* Kit preview & Customisation */}
+          <aside className="space-y-10">
+            <section>
+              <p className="ornament-rule">Printable PDF kit</p>
+              <h2 className="mt-3 font-display text-3xl text-plum sm:text-4xl">What&apos;s in the kit</h2>
+
+              <div className="bookplate mt-6">
+                <div className="relative aspect-[16/9] w-full overflow-hidden">
+                  <Image
+                    src="/images/kit-flatlay.jpg"
+                    alt="Printed murder mystery booklets, wax-sealed clue envelopes, and brass magnifying glass arranged on a candlelit table"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+
+              <ul className="mt-6 space-y-3">
+                {INCLUDED.map((i) => (
+                  <li key={i} className="flex gap-3 text-ink/90">
+                    <span className="mt-0.5 text-gold" aria-hidden="true">
+                      ✦
+                    </span>
+                    <span className="leading-relaxed">{i}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="rounded-xl border border-line bg-white/90 p-6 shadow-sm sm:p-7">
+              <h2 className="font-display text-2xl text-plum sm:text-3xl">Make it yours</h2>
+              <p className="mt-1.5 text-sm text-muted">
+                Customise the setting while keeping the tested clue trail intact:
+              </p>
+              <ul className="mt-5 space-y-2.5 text-sm">
+                {[
+                  ...e.customisable.map((c) => c.label),
+                  "Your family pet and what's for dinner",
+                  "The tone: cosy, classic or spooky",
+                  "Who the killer is, or leave it to chance",
+                ].map((i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="text-gold" aria-hidden="true">
+                      ✦
+                    </span>
+                    <span>{i}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`/stories/${e.id}/create`} className="btn mt-7 w-full">
+                Start personalising {e.title} →
+              </Link>
+            </section>
+          </aside>
+        </div>
+
+        {/* Explore Other Stories */}
+        <section className="mt-20 border-t border-line pt-14">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="ornament-rule">More mysteries</p>
+              <h2 className="mt-2 font-display text-3xl text-plum">Explore another setting</h2>
+            </div>
+            <Link href="/#stories" className="text-sm font-bold text-plum hover:underline">
+              View all →
+            </Link>
+          </div>
+          <div className="mt-7 grid gap-6 sm:grid-cols-3">
+            {otherStories.map((other) => {
+              const otherArt = getStoryArt(other.id);
+              return (
+                <Link
+                  key={other.id}
+                  href={`/stories/${other.id}`}
+                  className="bookplate group flex flex-col transition duration-300 hover:-translate-y-1"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-plum-dark">
+                    <Image
+                      src={otherArt.image}
+                      alt={otherArt.alt}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      className="object-cover transition duration-500 group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-4">
+                    <p className="text-[11px] font-bold tracking-[0.16em] text-gold uppercase">{otherArt.eyebrow}</p>
+                    <h3 className="mt-1 font-display text-xl text-plum">{other.title}</h3>
+                    <p className="mt-1.5 flex-1 text-sm text-muted">{other.tagline}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       </div>
-    </div>
+    </>
   );
 }

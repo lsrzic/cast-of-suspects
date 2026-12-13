@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
 import { checkToken } from "@/lib/email";
 import { getEngine, applyCustomisation } from "@/lib/engines";
+import { getStoryArt } from "@/lib/story-art";
 import AutoRefresh from "@/components/AutoRefresh";
 
 export const metadata: Metadata = { title: "Your kit", robots: { index: false } };
@@ -27,11 +29,21 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (!order) return <p>We couldn&apos;t find this order. Please reply to your confirmation email and we&apos;ll sort it out.</p>;
   const e = getEngine(order.story_id);
   const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
+  const art = getStoryArt(order.story_id);
+
+  const banner = (
+    <div className="bookplate mb-8">
+      <div className="relative aspect-[16/7] w-full overflow-hidden bg-plum-dark">
+        <Image src={art.image} alt={art.alt} fill sizes="(max-width: 768px) 100vw, 720px" className="object-cover" />
+      </div>
+    </div>
+  );
 
   if (order.status === "pending_payment") {
     return (
       <>
         <AutoRefresh seconds={5} />
+        {banner}
         <h1 className="font-display text-4xl text-plum">Confirming your payment...</h1>
         <p className="mt-4 text-muted">This page will update by itself.</p>
       </>
@@ -41,14 +53,15 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     return (
       <>
         <AutoRefresh seconds={10} />
-        <p className="text-xs font-bold tracking-widest text-gold uppercase">Thank you!</p>
+        {banner}
+        <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you!</p>
         <h1 className="mt-1 font-display text-4xl text-plum">We&apos;re writing {title}</h1>
-        <p className="mt-4">
+        <p className="mt-4 leading-relaxed">
           Each of your {order.guests.length} guests is getting their own character. This usually takes 5 to 10 minutes. You can close this
           page: we&apos;ll email your kit to <strong>{order.email}</strong> as soon as it&apos;s ready.
         </p>
-        <div className="mt-8 h-2 w-full overflow-hidden rounded bg-line">
-          <div className="h-full w-1/3 animate-pulse rounded bg-plum" />
+        <div className="mt-8 h-2 w-full overflow-hidden rounded-full bg-line">
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-plum" />
         </div>
       </>
     );
@@ -56,8 +69,9 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (order.status === "needs_review" || order.status === "failed") {
     return (
       <>
+        {banner}
         <h1 className="font-display text-4xl text-plum">Your kit needs a little extra care</h1>
-        <p className="mt-4">
+        <p className="mt-4 leading-relaxed">
           Our checks spotted something we want a person to look at before your kit goes out. We&apos;ve been alerted and will email{" "}
           <strong>{order.email}</strong> within one working day. Sorry for the wait!
         </p>
@@ -69,16 +83,17 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
 
   return (
     <>
-      <p className="text-xs font-bold tracking-widest text-gold uppercase">Your kit is ready</p>
+      {banner}
+      <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Your kit is ready</p>
       <h1 className="mt-1 font-display text-4xl text-plum">{title}</h1>
-      <p className="mt-4">
+      <p className="mt-4 leading-relaxed">
         Start with the <strong>host guide</strong>: it explains what to send your guests and when. Don&apos;t read the solution at the back
         until the night!
       </p>
-      <ul className="mt-8 divide-y divide-line rounded-lg border border-line bg-white">
+      <ul className="mt-8 divide-y divide-line rounded-xl border border-line bg-white shadow-sm">
         {(order.kit_files ?? []).map((f) => (
           <li key={f.key} className="flex items-center justify-between gap-4 p-4">
-            <span>{f.label}</span>
+            <span className="font-bold text-ink">{f.label}</span>
             <a className="btn px-4 py-2 text-sm" href={`/api/download/${order.id}/${encodeURIComponent(f.name)}?t=${t}`}>
               Download
             </a>
