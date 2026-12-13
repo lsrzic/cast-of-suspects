@@ -1,0 +1,626 @@
+{
+  "id": "death-at-pukeko-bay",
+  "version": 1,
+  "title": "Death at Pūkeko Bay",
+  "players": {
+    "min": 6,
+    "max": 16
+  },
+  "age_rating": "16+",
+  "duration_minutes": [
+    120,
+    150
+  ],
+  "tone": "Cosy, funny, not gory",
+  "setting": {
+    "place": "{venue.name}, a family bach at {area.name} (fictional), cut off by a flooded road",
+    "occasion": "A weekend at the bach; a storm on Saturday night",
+    "locations": [
+      "lounge",
+      "upstairs bedroom",
+      "kitchen",
+      "garage",
+      "back door",
+      "lawn",
+      "long drop",
+      "boatshed",
+      "jetty",
+      "neighbour's deck"
+    ]
+  },
+  "victim": {
+    "name": "{victim.name}",
+    "age": 64,
+    "played_by_guest": false,
+    "description": "Owner of {venue.name} and co-owner of the fishing charter business. Terrible joke teller. Swore {victim.he}'d never sell the bach, then announced at dinner that he was selling it.",
+    "time_of_death": "20:31",
+    "cause": "Struck from behind with a wooden oar in the boatshed",
+    "short": "{victim.short}",
+    "defaults": {
+      "name": "Desmond \"Des\" Kerr",
+      "short": "Des",
+      "pronoun": "he"
+    }
+  },
+  "killer_role": "old_mate",
+  "timeline": [
+    {
+      "time": "11:30",
+      "event": "Bank letter arrives; {victim.short} reads it at lunch, goes pale, writes 'Talk to {old_mate.first_name}. Monday → police.' on it."
+    },
+    {
+      "time": "19:00",
+      "event": "Dinner. {victim.short} announces the sale. The Heir argues loudly."
+    },
+    {
+      "time": "20:02",
+      "event": "{victim.short} texts 'Fishing buddy' (The Old Mate): 'Boatshed after dinner. Just us. Bring the money or I go to the police Monday.'"
+    },
+    {
+      "time": "20:10",
+      "event": "The Old Mate leaves 'for the long drop' with the torch from the back-door hook."
+    },
+    {
+      "time": "20:12",
+      "event": "The Heir starts a video call upstairs."
+    },
+    {
+      "time": "20:15",
+      "event": "The Old Mate switches off the main switch in the garage. Blackout."
+    },
+    {
+      "time": "20:18",
+      "event": "The Neighbour's deck camera starts recording The Ex and The Neighbour together."
+    },
+    {
+      "time": "20:29",
+      "event": "The Business Partner leaves the lounge (and The Newcomer) to search the garage for the switchboard."
+    },
+    {
+      "time": "20:31",
+      "event": "The Old Mate kills {victim.short} in the boatshed. Smartwatch heart rate stops."
+    },
+    {
+      "time": "20:32",
+      "event": "The Old Mate flees, leaving the torch on behind a crayfish pot."
+    },
+    {
+      "time": "20:38",
+      "event": "The Heir's video call ends."
+    },
+    {
+      "time": "20:40",
+      "event": "The Business Partner restores power, then goes to the jetty."
+    },
+    {
+      "time": "20:44",
+      "event": "The Old Mate returns through the back door, soaked, no torch. Deck camera stops recording."
+    },
+    {
+      "time": "21:00",
+      "event": "The Newcomer finds {victim.short} in the boatshed."
+    }
+  ],
+  "slots": {
+    "per_guest_input": [
+      "name",
+      "pronouns",
+      "job",
+      "hobby",
+      "habit",
+      "in_joke",
+      "photo",
+      "age_band",
+      "protected_from_killer",
+      "prefers_small_role"
+    ],
+    "host_input": [
+      "party_date",
+      "host_plays_detective",
+      "real_couples",
+      "notes"
+    ],
+    "generated_per_role": {
+      "character_name": "Guest's real first name plus an invented surname or nickname; must sound like the guest",
+      "intro": "80 to 120 words, second person, built from fixed facts plus job, hobby and habit",
+      "relationship_detail": "How they know {victim.short}, consistent with the role's fixed facts",
+      "round_lines": "For each round: what the guest must reveal, what they must hide, two suggested questions to ask others",
+      "in_joke_moment": "One affectionate line or prop reference using the guest's in-joke"
+    }
+  },
+  "core_roles": [
+    {
+      "id": "heir",
+      "title": "The Heir",
+      "summary": "{victim.short}'s closest family member, who always assumed the bach would be theirs.",
+      "fixed_facts": [
+        "Argued loudly with {victim.short} at dinner about the sale.",
+        "Has stayed at the bach many times and knows where the switchboard is.",
+        "Was on a video call in the upstairs bedroom from 8:12 pm to 8:38 pm."
+      ],
+      "secret": "Has already paid a deposit on a house, counting on inheriting the bach. Was on a video call to their mortgage broker begging for more time.",
+      "has_access": true,
+      "location_at_time_of_death": "upstairs bedroom",
+      "alibi_evidence": [
+        "2E"
+      ],
+      "slot_rules": {
+        "relationship": "niece, nephew, child or sibling of {victim.short}, chosen to fit the guest's age band"
+      },
+      "reveals": {
+        "1": [
+          "The dinner argument is public."
+        ],
+        "2": [
+          "Admits the video call when shown 2E."
+        ],
+        "3": [
+          "Admits the house deposit if pressed."
+        ]
+      }
+    },
+    {
+      "id": "partner",
+      "title": "The Business Partner",
+      "summary": "Co-owner of the fishing charter business.",
+      "fixed_facts": [
+        "{victim.short} told them on Friday {victim.he} was pulling out of the business.",
+        "First time staying at the bach.",
+        "Chatted with The Newcomer in the lounge until 8:29 pm, then searched the garage for the switchboard and restored power at 8:40 pm.",
+        "Went to the jetty after 8:40 pm to retie the charter boat; came back with wet, sandy boots.",
+        "Saved in {victim.short}'s phone as '{partner.first_name} – Charter'."
+      ],
+      "secret": "Had lined up a buyer for {victim.short}'s half of the business behind his back.",
+      "has_access": false,
+      "location_at_time_of_death": "garage",
+      "alibi_evidence": [
+        "2F"
+      ],
+      "reveals": {
+        "1": [
+          "Mentions {victim.short} was pulling out of the business only if asked."
+        ],
+        "2": [
+          "Admits restoring power and struggling to find the switch."
+        ],
+        "3": [
+          "Admits the secret buyer if pressed."
+        ]
+      }
+    },
+    {
+      "id": "neighbour",
+      "title": "The Neighbour",
+      "summary": "Owns the bach next door; long feud with {victim.short} over the boundary pōhutukawa.",
+      "fixed_facts": [
+        "{victim.short} threatened to cut down the pōhutukawa blocking the Neighbour's view.",
+        "Owns a chainsaw.",
+        "Has never been inside the {venue.name} garage.",
+        "Has a security camera on their deck.",
+        "Was on their own deck with The Ex from 8:18 pm to 8:44 pm."
+      ],
+      "secret": "Is secretly seeing The Ex.",
+      "has_access": false,
+      "location_at_time_of_death": "neighbour's deck",
+      "alibi_evidence": [
+        "3B"
+      ],
+      "constraint_tags": [
+        "secret_romance_with_ex"
+      ],
+      "reveals": {
+        "1": [
+          "The feud is public."
+        ],
+        "2": [
+          "Claims to have been home alone."
+        ],
+        "3": [
+          "Confesses the relationship with The Ex when shown 3B."
+        ]
+      }
+    },
+    {
+      "id": "ex",
+      "title": "The Ex",
+      "summary": "{victim.short}'s former partner, who still has a key to the bach.",
+      "fixed_facts": [
+        "Stayed at the bach for years and knows where the switchboard is.",
+        "Was seen arguing quietly with {victim.short} before dinner.",
+        "Was on The Neighbour's deck from 8:18 pm to 8:44 pm."
+      ],
+      "secret": "The argument was {victim.short} finding out about them and The Neighbour.",
+      "has_access": true,
+      "location_at_time_of_death": "neighbour's deck",
+      "alibi_evidence": [
+        "3B"
+      ],
+      "constraint_tags": [
+        "secret_romance_with_neighbour",
+        "former_partner_of_victim"
+      ],
+      "reveals": {
+        "1": [
+          "Admits they were {victim.short}'s partner."
+        ],
+        "2": [
+          "Claims to have been out walking in the storm."
+        ],
+        "3": [
+          "Confesses the relationship when shown 3B."
+        ]
+      }
+    },
+    {
+      "id": "newcomer",
+      "title": "The Newcomer",
+      "summary": "Met {victim.short} six months ago; suspiciously close to him.",
+      "fixed_facts": [
+        "First time at the bach.",
+        "Sat in the lounge through the blackout; chatted with The Business Partner until 8:29 pm, then watched their phone torch in the garage window until the lights came on.",
+        "Found the body at 9:00 pm.",
+        "Rumoured to have been added to {victim.short}'s will."
+      ],
+      "secret": "Is {victim.short}'s long-lost child. {victim.short} planned to tell everyone on Sunday.",
+      "has_access": false,
+      "location_at_time_of_death": "lounge",
+      "alibi_evidence": [
+        "2F"
+      ],
+      "reveals": {
+        "1": [
+          "Describes finding the body."
+        ],
+        "2": [
+          "Confirms seeing the Partner's torch in the garage."
+        ],
+        "3": [
+          "Reveals they are {victim.short}'s child."
+        ]
+      }
+    },
+    {
+      "id": "old_mate",
+      "title": "The Old Mate",
+      "summary": "{victim.short}'s best friend of 30 years and fishing buddy. Everyone's favourite.",
+      "fixed_facts": [
+        "Has stayed at the bach every summer and knows where the switchboard is.",
+        "Left at 8:10 pm 'for the long drop' with the torch from the back-door hook.",
+        "Came back at 8:44 pm, soaked, without the torch, saying someone pinched it.",
+        "Saved in {victim.short}'s phone as 'Fishing buddy'."
+      ],
+      "secret": "Forged {victim.short}'s signature on an NZ$80,000 loan guarantee for their business years ago. Killed {victim.short} when {victim.he} threatened to go to the police.",
+      "is_killer": true,
+      "has_access": true,
+      "location_at_time_of_death": "boatshed",
+      "alibi_evidence": [],
+      "slot_rules": {
+        "business_name": "Invented business matching the guest's job"
+      },
+      "killer_guidance": "Lie about the torch. Deflect onto The Heir's argument and the Partner's sandy boots. Never deny being {victim.short}'s fishing buddy.",
+      "reveals": {
+        "1": [
+          "Shares a fond story about {victim.short}."
+        ],
+        "2": [
+          "Tells the 'someone pinched the torch' story."
+        ],
+        "3": [
+          "Denies the forgery until the accusation."
+        ]
+      }
+    }
+  ],
+  "optional_roles": [
+    {
+      "id": "chef",
+      "title": "The Chef",
+      "secret": "The pavlova is store-bought.",
+      "witness": "Saw {victim.short} read a letter at lunch and go pale.",
+      "repeats_evidence": "3A"
+    },
+    {
+      "id": "boatie",
+      "title": "The Boatie",
+      "secret": "Can't actually swim.",
+      "witness": "Saw The Business Partner retying the charter boat at the jetty from about 8:42 pm.",
+      "repeats_evidence": "2F"
+    },
+    {
+      "id": "gossip",
+      "title": "The Gossip",
+      "secret": "Has been reading everyone's postcards.",
+      "witness": "Heard The Heir upstairs on a video call, begging for more time on a deposit.",
+      "repeats_evidence": "2E"
+    },
+    {
+      "id": "plus_one",
+      "title": "The Plus-One",
+      "secret": "Has forgotten their date's surname.",
+      "witness": "Sat in the lounge by candlelight with The Newcomer through the whole blackout.",
+      "repeats_evidence": "2F"
+    },
+    {
+      "id": "cop",
+      "title": "The Off-Duty Cop",
+      "secret": "Has never actually solved a case.",
+      "witness": "The main switch can't trip in a storm; someone flicked it by hand.",
+      "repeats_evidence": "2A"
+    },
+    {
+      "id": "influencer",
+      "title": "The Influencer",
+      "secret": "Bought their followers.",
+      "witness": "A storm photo taken at 8:20 pm shows two people on the Neighbour's deck.",
+      "repeats_evidence": "3B"
+    },
+    {
+      "id": "wine_rep",
+      "title": "The Wine Rep",
+      "secret": "Swapped the expensive wine for cask.",
+      "witness": "The torch was already gone from its hook at 8:12 pm.",
+      "repeats_evidence": "2D"
+    },
+    {
+      "id": "cousin",
+      "title": "The Cousin",
+      "secret": "Owes {victim.short} $200.",
+      "witness": "{victim.short} only ever showed the switchboard to family and old friends.",
+      "repeats_evidence": "1C"
+    },
+    {
+      "id": "tramper",
+      "title": "The Tramper",
+      "secret": "Got lost on the way here, twice.",
+      "witness": "Heard the boatshed door bang at about 8:30 pm.",
+      "repeats_evidence": "1A"
+    },
+    {
+      "id": "wellness",
+      "title": "The Wellness Coach",
+      "secret": "Secretly hates kale.",
+      "witness": "Saw The Old Mate come in the back door at 8:44 pm, soaked, with no torch.",
+      "repeats_evidence": "2D"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "1A",
+      "round": 1,
+      "title": "Police note",
+      "content": "{victim.short}'s smartwatch shows {victim.his} heart rate stopped at 8:31 pm. Cause: a blow to the back of the head with a wooden oar.",
+      "establishes": [
+        "time_of_death"
+      ]
+    },
+    {
+      "id": "1B",
+      "round": 1,
+      "title": "Floor plan of {venue.name}",
+      "content": "House, garage, lawn, long drop, boatshed, jetty, and the Neighbour's deck. The boatshed is across the lawn from the house.",
+      "establishes": [
+        "geography"
+      ]
+    },
+    {
+      "id": "1C",
+      "round": 1,
+      "title": "Postcard from {victim.short}, last summer",
+      "content": "'Only family and my oldest mates know where I hide the switchboard. Ha!' Signed off to {heir.character_name}, {ex.character_name} and {old_mate.character_name}.",
+      "establishes": [
+        "switchboard_knowers"
+      ]
+    },
+    {
+      "id": "2A",
+      "round": 2,
+      "title": "Electrician's note",
+      "content": "The main switch was turned off by hand. The fuses are fine. The storm didn't do it.",
+      "establishes": [
+        "deliberate_blackout"
+      ]
+    },
+    {
+      "id": "2B",
+      "round": 2,
+      "title": "{victim.short}'s phone: messages",
+      "content": "8:02 pm to 'Fishing buddy': 'Boatshed after dinner. Just us. Bring the money or I go to the police Monday.'",
+      "establishes": [
+        "meeting_with_fishing_buddy"
+      ]
+    },
+    {
+      "id": "2C",
+      "round": 2,
+      "title": "{victim.short}'s phone: contacts",
+      "content": "'{partner.first_name} – Charter' and 'Fishing buddy' are separate contacts with different numbers.",
+      "establishes": [
+        "fishing_buddy_not_partner"
+      ]
+    },
+    {
+      "id": "2D",
+      "round": 2,
+      "title": "The torch",
+      "content": "The torch from the hook by the back door, found in the boatshed behind a crayfish pot, still faintly on.",
+      "establishes": [
+        "torch_in_boatshed"
+      ]
+    },
+    {
+      "id": "2E",
+      "round": 2,
+      "title": "The Heir's video call",
+      "content": "Call log 8:12 to 8:38 pm, and a screenshot at 8:31 pm showing {heir.character_name} in the upstairs bedroom by candlelight.",
+      "establishes": [
+        "alibi:heir"
+      ]
+    },
+    {
+      "id": "2F",
+      "round": 2,
+      "title": "Statement: lounge and garage",
+      "content": "{newcomer.character_name} and {partner.character_name} chatted in the lounge until 8:29 pm. {newcomer.character_name} then watched {partner.character_name}'s phone torch in the garage window, and heard banging and swearing until the lights came on at 8:40.",
+      "establishes": [
+        "alibi:partner",
+        "alibi:newcomer"
+      ]
+    },
+    {
+      "id": "3A",
+      "round": 3,
+      "title": "The bank letter",
+      "content": "Asks {victim.short} to confirm an NZ$80,000 loan guarantee for {old_mate.business_name}. The signature isn't {victim.short}'s. Handwritten note: 'Talk to {old_mate.first_name}. Monday → police.'",
+      "establishes": [
+        "motive:old_mate"
+      ]
+    },
+    {
+      "id": "3B",
+      "round": 3,
+      "title": "Neighbour's deck camera",
+      "content": "Stills timestamped 8:18 to 8:44 pm show {ex.character_name} and {neighbour.character_name} together on the Neighbour's deck.",
+      "establishes": [
+        "alibi:ex",
+        "alibi:neighbour"
+      ]
+    },
+    {
+      "id": "3C",
+      "round": 3,
+      "title": "Phone bill",
+      "content": "The 'Fishing buddy' number belongs to {old_mate.character_name}.",
+      "establishes": [
+        "fishing_buddy_is_old_mate"
+      ]
+    }
+  ],
+  "solution": {
+    "killer": "old_mate",
+    "motive": "{victim.short} discovered The Old Mate had forged {victim.his} signature on an NZ$80,000 loan guarantee and was going to the police on Monday.",
+    "proof": [
+      "1A",
+      "2E",
+      "2F",
+      "3B",
+      "1C",
+      "2A",
+      "2D",
+      "2B",
+      "3C",
+      "3A"
+    ],
+    "reasoning": [
+      "{victim.short} died at 8:31 pm in the boatshed (1A).",
+      "The Heir was upstairs on a video call at 8:31 (2E).",
+      "The Business Partner and The Newcomer were in the garage and lounge (2F).",
+      "The Ex and The Neighbour were on the Neighbour's deck (3B).",
+      "Only The Old Mate has no alibi; they also knew where the switch was (1C, 2A), took the torch found in the boatshed (2D), were summoned by {victim.short}'s text (2B, 3C), and had the motive (3A)."
+    ]
+  },
+  "assignment_rules": [
+    "Fill all six core roles first, then optional roles in the order that best fits the remaining guests.",
+    "Never assign old_mate to a guest with protected_from_killer = true.",
+    "Prefer guests with prefers_small_role = true for optional roles; never give them old_mate unless no one else is eligible.",
+    "Never assign ex and neighbour to two guests who are each in a real couple with someone else at the party, unless the host allows it.",
+    "If a real couple is present, prefer giving them roles that are not ex or neighbour, or both of ex and neighbour together."
+  ],
+  "content_rules": [
+    "Never change a fixed fact, time, location, or the killer.",
+    "Flavour must not add any new clue, alibi, motive or suspicious behaviour.",
+    "In-jokes and habits must be affectionate: nothing about weight, looks, health, real money troubles, religion, politics, or relationships the host didn't mention.",
+    "Use each guest's pronouns throughout.",
+    "Keep it not gory: no description of injuries beyond the police note."
+  ],
+  "title_template": "Death at {area.name}",
+  "tagline": "A stormy weekend at the family bach. The power goes out. The owner doesn't make it to dessert.",
+  "blurb": "Everyone's at the bach for the weekend when a storm rolls in and the host announces the bach is being sold. Then the lights go out, and he's found in the boatshed. Six suspects, one flooded road and a clue trail that always leads to the truth. Perfect for families, birthdays and summer get-togethers.",
+  "default_dress_code": "Bach casual: jandals, bucket hats and your best storm-proof jacket",
+  "customisable": [
+    {
+      "key": "venue_name",
+      "label": "Name of the bach",
+      "default": "Kerr's End",
+      "help": "Use your own family bach's name if you have one."
+    },
+    {
+      "key": "area_name",
+      "label": "Name of the bay or town",
+      "default": "Pūkeko Bay"
+    },
+    {
+      "key": "victim_name",
+      "label": "Victim's full name",
+      "default": "Desmond \"Des\" Kerr",
+      "help": "The victim is a made-up character, not one of your guests."
+    },
+    {
+      "key": "victim_short",
+      "label": "What everyone calls the victim",
+      "default": "Des"
+    },
+    {
+      "key": "victim_pronoun",
+      "label": "Victim's pronouns",
+      "default": "he",
+      "help": "he, she or they"
+    },
+    {
+      "key": "dress_code",
+      "label": "Dress code",
+      "default": "Bach casual: jandals, bucket hats and your best storm-proof jacket"
+    }
+  ],
+  "votes": [
+    {
+      "after_round": 1,
+      "question": "The storm is easing. Where does the group search first?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Search the long drop",
+          "scene": "Torches out, the group squelches across the lawn to the long drop.",
+          "bonus_evidence": {
+            "title": "The long drop",
+            "content": "The torch hook inside the long drop is empty, and the fresh toilet roll the Chef put out at 7 pm hasn't been touched. Nobody has used it tonight."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Search the Neighbour's shed",
+          "scene": "The group creeps next door to the shed where the famous chainsaw lives.",
+          "bonus_evidence": {
+            "title": "The chainsaw",
+            "content": "The chainsaw is cold and dusty, and its chain is missing. It hasn't been used in months."
+          }
+        }
+      ]
+    },
+    {
+      "after_round": 2,
+      "question": "Before the paper trail turns up, what does the group check?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Check the charter boat",
+          "scene": "Someone braves the jetty to look at the charter boat.",
+          "bonus_evidence": {
+            "title": "The charter boat",
+            "content": "The boat's ropes have been freshly retied with neat, expert knots, sometime after the power came back on."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Dig through the recycling",
+          "scene": "Someone volunteers (or is volunteered) to dig through the recycling bin.",
+          "bonus_evidence": {
+            "title": "Torn envelope",
+            "content": "A torn envelope from the bank addressed to {victim.short}, delivered this morning. The letter inside is missing."
+          }
+        }
+      ]
+    }
+  ],
+  "host_intro": "A storm has rolled in over {area.name}. Everyone has been invited for the weekend to {venue.name}, the old family bach of {victim.name}, 64: charter-boat owner, terrible joke teller, and the one who always swore they'd never sell. At dinner on Saturday night {victim.short} tapped a glass and announced that the bach was being sold. Nobody took it well. At 8:15 pm the power went out. At 8:40 it came back on. At 9:00 pm {victim.short} was found in the boatshed, struck from behind with a wooden oar. The road out is flooded. Nobody leaves until we know who did it.",
+  "scene": "boatshed"
+}

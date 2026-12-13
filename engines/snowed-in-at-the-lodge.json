@@ -1,0 +1,563 @@
+{
+  "id": "snowed-in-at-the-lodge",
+  "version": 1,
+  "title": "Snowed In at Kahu Lodge",
+  "title_template": "Snowed In at {venue.name}",
+  "tagline": "A blizzard. A cosy mountain lodge. A legend who never comes back from the sauna.",
+  "blurb": "A snowstorm has closed the mountain road, trapping everyone at the lodge for the night. The lodge's famous owner, a former ski champion, heads out for the nightly sauna and never returns. Someone jammed the door and turned the heat to max. Great for winter parties, Christmas in July and anyone who likes a fireside whodunnit.",
+  "players": {
+    "min": 6,
+    "max": 16
+  },
+  "age_rating": "16+",
+  "duration_minutes": [
+    120,
+    150
+  ],
+  "tone": "Cosy, wintry, funny, not gory",
+  "default_dress_code": "Après-ski: puffer jackets, beanies, fair-isle knits and big socks",
+  "scene": "sauna hut",
+  "setting": {
+    "place": "{venue.name}, a mountain ski lodge on {area.name} (fictional), cut off by snow",
+    "occasion": "A winter weekend at the lodge; a blizzard on Saturday night",
+    "locations": [
+      "lounge",
+      "games room",
+      "boot room",
+      "first-aid room",
+      "front desk",
+      "sauna hut",
+      "kitchen",
+      "radio room"
+    ]
+  },
+  "victim": {
+    "name": "{victim.name}",
+    "short": "{victim.short}",
+    "age": 58,
+    "played_by_guest": false,
+    "defaults": {
+      "name": "Grant \"Granite\" McAllister",
+      "short": "Granite",
+      "pronoun": "he"
+    },
+    "description": "Owner of {venue.name} and a former national ski champion. Loud, generous, and never misses {victim.his} 9 pm sauna.",
+    "time_of_death": "21:40",
+    "cause": "Overheated after being trapped in the sauna hut"
+  },
+  "killer_role": "doctor",
+  "timeline": [
+    {
+      "time": "20:45",
+      "event": "Heavy snow starts. The path to the sauna hut is soon covered."
+    },
+    {
+      "time": "21:00",
+      "event": "{victim.short} goes out to the sauna hut, as every night."
+    },
+    {
+      "time": "21:02",
+      "event": "The Journalist starts interviewing The Rival Champion in the lounge (audio recording 9:02 pm to 9:25 pm)."
+    },
+    {
+      "time": "21:05",
+      "event": "The Co-owner starts a radio call to the mountain rescue base about the road closure (logged 9:05 pm to 9:20 pm)."
+    },
+    {
+      "time": "21:05",
+      "event": "The Instructor and The Child start a table-tennis grudge match in the games room (scoreboard photos 9:08 pm and 9:15 pm)."
+    },
+    {
+      "time": "21:08",
+      "event": "The Doctor takes the heater key from the first-aid room."
+    },
+    {
+      "time": "21:10",
+      "event": "The boot room door chime sounds. The Doctor goes out to the sauna hut, wedges the door with a ski pole from the rack, and turns the heater to max using the key."
+    },
+    {
+      "time": "21:14",
+      "event": "The boot room door chime sounds again as the Doctor comes back in. They drop the heater key in the snow by the hut on the way."
+    },
+    {
+      "time": "21:40",
+      "event": "{victim.short} dies from the heat."
+    },
+    {
+      "time": "21:55",
+      "event": "The Child goes to fetch {victim.short} for hot chocolate and finds the door jammed."
+    }
+  ],
+  "customisable": [
+    {
+      "key": "venue_name",
+      "label": "Name of the lodge",
+      "default": "Kahu Lodge"
+    },
+    {
+      "key": "area_name",
+      "label": "Name of the mountain",
+      "default": "Mount Kahu"
+    },
+    {
+      "key": "victim_name",
+      "label": "Victim's full name",
+      "default": "Grant \"Granite\" McAllister",
+      "help": "The victim is a made-up character, not one of your guests."
+    },
+    {
+      "key": "victim_short",
+      "label": "What everyone calls the victim",
+      "default": "Granite"
+    },
+    {
+      "key": "victim_pronoun",
+      "label": "Victim's pronouns",
+      "default": "he",
+      "help": "he, she or they"
+    },
+    {
+      "key": "dress_code",
+      "label": "Dress code",
+      "default": "Après-ski: puffer jackets, beanies, fair-isle knits and big socks"
+    }
+  ],
+  "host_intro": "The blizzard closed the road to {venue.name} this afternoon, so tonight it's just us, the fire and {victim.name}: lodge owner, former national ski champion, and the loudest person on {area.name}. At 9 pm sharp {victim.short} headed out across the snow for {victim.his} nightly sauna. At 9:55 pm {victim.short} was found inside the sauna hut. The door had been jammed with a ski pole and the heater turned up to maximum. Nobody can leave until the snow stops, and one of you did this.",
+  "core_roles": [
+    {
+      "id": "coowner",
+      "title": "The Co-owner",
+      "summary": "Owns half of {venue.name} and wants to sell it to a resort developer.",
+      "fixed_facts": [
+        "{victim.short} refused to sell, again, at dinner.",
+        "As lodge staff, can get into the first-aid room where the heater key hangs.",
+        "Was on the radio to the mountain rescue base from 9:05 pm to 9:20 pm."
+      ],
+      "secret": "Has already spent the developer's deposit.",
+      "has_access": true,
+      "location_at_time_of_death": "radio room",
+      "alibi_evidence": [
+        "2C"
+      ],
+      "reveals": {
+        "1": [
+          "The dinner argument is public."
+        ],
+        "2": [
+          "Points to the radio log."
+        ],
+        "3": [
+          "Admits spending the deposit if pressed."
+        ]
+      }
+    },
+    {
+      "id": "instructor",
+      "title": "The Ski Instructor",
+      "summary": "The lodge's head instructor. The ski pole jamming the door has their name engraved on it.",
+      "fixed_facts": [
+        "As lodge staff, can get into the first-aid room.",
+        "Their engraved poles live on the boot room rack and are lent to any guest who asks.",
+        "Was playing table tennis against The Child in the games room from 9:05 pm."
+      ],
+      "secret": "Failed their instructor re-certification and has been teaching on an expired licence.",
+      "has_access": true,
+      "location_at_time_of_death": "games room",
+      "alibi_evidence": [
+        "2D"
+      ],
+      "reveals": {
+        "1": [
+          "Horrified that it's their pole."
+        ],
+        "2": [
+          "Explains the poles are lent to everyone."
+        ],
+        "3": [
+          "Admits the expired licence if pressed."
+        ]
+      }
+    },
+    {
+      "id": "rival",
+      "title": "The Rival Champion",
+      "summary": "Came second to {victim.short} at the national championships, and has never let it go.",
+      "fixed_facts": [
+        "Has never been in the first-aid room.",
+        "Called {victim.short} 'a cheat' at dinner.",
+        "Was being interviewed by The Journalist in the lounge from 9:02 pm to 9:25 pm."
+      ],
+      "secret": "Always suspected {victim.short} cheated in the final, and came here hoping the Journalist would prove it.",
+      "has_access": false,
+      "location_at_time_of_death": "lounge",
+      "alibi_evidence": [
+        "2E"
+      ],
+      "reveals": {
+        "1": [
+          "The 'cheat' remark is public."
+        ],
+        "2": [
+          "Confirms the interview."
+        ],
+        "3": [
+          "Shares the cheating suspicion."
+        ]
+      }
+    },
+    {
+      "id": "child",
+      "title": "The Child",
+      "summary": "{victim.short}'s adult child, who wants to turn the lodge into an eco-retreat.",
+      "fixed_facts": [
+        "Has never been in the first-aid room.",
+        "Found {victim.short} at 9:55 pm.",
+        "Was playing table tennis against The Instructor in the games room from 9:05 pm."
+      ],
+      "secret": "Has secretly applied for a job overseas and was going to tell {victim.short} tomorrow.",
+      "has_access": false,
+      "location_at_time_of_death": "games room",
+      "alibi_evidence": [
+        "2D"
+      ],
+      "slot_rules": {
+        "relationship": "son, daughter or child of the victim, to fit the guest"
+      },
+      "reveals": {
+        "1": [
+          "Describes finding the jammed door."
+        ],
+        "2": [
+          "Confirms the table-tennis match."
+        ],
+        "3": [
+          "Admits the overseas job."
+        ]
+      }
+    },
+    {
+      "id": "journalist",
+      "title": "The Journalist",
+      "summary": "Writing {victim.short}'s official biography. Has been asking very personal questions all weekend.",
+      "fixed_facts": [
+        "Has never been in the first-aid room.",
+        "Has a draft chapter in which {victim.short} admits a secret about the championship final.",
+        "Was interviewing The Rival Champion in the lounge from 9:02 pm to 9:25 pm, and recorded it."
+      ],
+      "secret": "{victim.short} agreed to confess to cheating in the book, naming the person who supplied a banned substance.",
+      "has_access": false,
+      "location_at_time_of_death": "lounge",
+      "alibi_evidence": [
+        "2E"
+      ],
+      "reveals": {
+        "1": [
+          "Mentions the biography."
+        ],
+        "2": [
+          "Plays the interview recording."
+        ],
+        "3": [
+          "Hands over the draft chapter."
+        ]
+      }
+    },
+    {
+      "id": "doctor",
+      "title": "The Lodge Doctor (the killer)",
+      "summary": "The lodge's resident doctor, and once the national ski team's doctor. Calm, kind, and always prepared.",
+      "fixed_facts": [
+        "Runs the first-aid room, where the sauna heater key hangs.",
+        "Says they were 'doing paperwork in the first-aid room' from 9:00 pm to 9:30 pm.",
+        "Was the national team's doctor in the year {victim.short} won the championship."
+      ],
+      "secret": "Gave {victim.short} a banned substance before the championship final. {victim.short} was about to confess it in the biography, which would end the Doctor's career. So they trapped {victim.short} in the sauna.",
+      "is_killer": true,
+      "has_access": true,
+      "location_at_time_of_death": "sauna hut",
+      "alibi_evidence": [],
+      "killer_guidance": "Stick to the paperwork story. Point people at the Instructor's pole, the Co-owner's sale and the Rival's grudge. Offer everyone medical reassurance.",
+      "reveals": {
+        "1": [
+          "Confirms, gently, that it was the heat."
+        ],
+        "2": [
+          "Insists they were doing paperwork."
+        ],
+        "3": [
+          "Denies the banned substance until the accusation."
+        ]
+      }
+    }
+  ],
+  "optional_roles": [
+    {
+      "id": "chef",
+      "title": "The Lodge Chef",
+      "secret": "The famous 'secret recipe' hot chocolate is from a packet.",
+      "witness": "Heard the boot room chime at about 9:10 and again a few minutes later.",
+      "repeats_evidence": "2B"
+    },
+    {
+      "id": "radio_operator",
+      "title": "The Rescue Volunteer",
+      "secret": "Is scared of snow.",
+      "witness": "Was on the other end of the Co-owner's radio call the whole time.",
+      "repeats_evidence": "2C"
+    },
+    {
+      "id": "scorekeeper",
+      "title": "The Scorekeeper",
+      "secret": "Has been fixing the table-tennis results all season.",
+      "witness": "Kept score for the Instructor and the Child's match.",
+      "repeats_evidence": "2D"
+    },
+    {
+      "id": "snowboarder",
+      "title": "The Snowboarder",
+      "secret": "Has never actually snowboarded.",
+      "witness": "Overheard the whole interview between the Journalist and the Rival.",
+      "repeats_evidence": "2E"
+    },
+    {
+      "id": "housekeeper",
+      "title": "The Housekeeper",
+      "secret": "Has been sleeping in the honeymoon suite.",
+      "witness": "The first-aid room was empty when they walked past at about 9:12.",
+      "repeats_evidence": "2F"
+    },
+    {
+      "id": "photographer",
+      "title": "The Ski Photographer",
+      "secret": "Photoshops every jump.",
+      "witness": "Took a photo of the snowy path at 9:20: one set of footprints from the boot room to the hut and back.",
+      "repeats_evidence": "2A"
+    },
+    {
+      "id": "historian",
+      "title": "The Ski Historian",
+      "secret": "Has never skied.",
+      "witness": "Recognises the Doctor from old national team photos.",
+      "repeats_evidence": "3B"
+    },
+    {
+      "id": "guest",
+      "title": "The Lost Tourist",
+      "secret": "Booked the wrong lodge, on the wrong mountain.",
+      "witness": "Saw someone in a dark jacket come in through the boot room at about 9:14, shaking off snow.",
+      "repeats_evidence": "2B"
+    },
+    {
+      "id": "ranger",
+      "title": "The Park Ranger",
+      "secret": "Feeds the kea, which is very much against the rules.",
+      "witness": "Found a small key in the snow by the sauna hut.",
+      "repeats_evidence": "2G"
+    },
+    {
+      "id": "cousin",
+      "title": "The Cousin",
+      "secret": "Has been wearing the Instructor's spare beanie all weekend.",
+      "witness": "Knows only staff can get into the first-aid room.",
+      "repeats_evidence": "1C"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "1A",
+      "round": 1,
+      "title": "Doctor's and police notes",
+      "content": "{victim.short} died from overheating at about 9:40 pm. The sauna heater had been turned to maximum from the outside control box, which needs a key. The door was jammed shut with a ski pole.",
+      "establishes": [
+        "time_of_death",
+        "method"
+      ]
+    },
+    {
+      "id": "1B",
+      "round": 1,
+      "title": "Plan of {venue.name}",
+      "content": "Lounge, games room, kitchen, front desk, radio room, first-aid room, boot room, and the path across the snow to the sauna hut.",
+      "establishes": [
+        "geography"
+      ]
+    },
+    {
+      "id": "1C",
+      "round": 1,
+      "title": "First-aid room sign",
+      "content": "'STAFF ONLY. Sauna heater key kept here for safety.' Staff with access: {coowner.character_name}, {instructor.character_name} and {doctor.character_name}.",
+      "establishes": [
+        "key_access"
+      ]
+    },
+    {
+      "id": "2A",
+      "round": 2,
+      "title": "Footprints",
+      "content": "Snow started at 8:45 pm. One set of fresh footprints runs from the boot room door to the sauna hut and back, partly filled in by snow. They were made between about 9:05 and 9:20 pm.",
+      "establishes": [
+        "path"
+      ]
+    },
+    {
+      "id": "2B",
+      "round": 2,
+      "title": "Boot room door chime",
+      "content": "The boot room door chimes when it opens. Guests in the kitchen heard it at about 9:10 and 9:14 pm, and at no other time between 9:00 and 9:50.",
+      "establishes": [
+        "killer_window"
+      ]
+    },
+    {
+      "id": "2C",
+      "round": 2,
+      "title": "Mountain rescue radio log",
+      "content": "Radio call from {venue.name}, operator {coowner.character_name}, 9:05 to 9:20 pm.",
+      "establishes": [
+        "alibi:coowner"
+      ]
+    },
+    {
+      "id": "2D",
+      "round": 2,
+      "title": "Table-tennis scoreboard photos",
+      "content": "Photos at 9:08 and 9:15 pm of the games-room scoreboard: {instructor.character_name} vs {child.character_name}, both players in shot, mid-rally.",
+      "establishes": [
+        "alibi:instructor",
+        "alibi:child"
+      ]
+    },
+    {
+      "id": "2E",
+      "round": 2,
+      "title": "Interview recording",
+      "content": "Audio file from 9:02 to 9:25 pm: {journalist.character_name} interviewing {rival.character_name} in the lounge, without a break.",
+      "establishes": [
+        "alibi:journalist",
+        "alibi:rival"
+      ]
+    },
+    {
+      "id": "2F",
+      "round": 2,
+      "title": "First-aid room",
+      "content": "The heater key's hook is empty. The paperwork on the desk is dated last Tuesday.",
+      "establishes": [
+        "doctor_lie"
+      ]
+    },
+    {
+      "id": "2G",
+      "round": 2,
+      "title": "Key in the snow",
+      "content": "The sauna heater key, found half-buried in snow beside the hut.",
+      "establishes": [
+        "key_used"
+      ]
+    },
+    {
+      "id": "3A",
+      "round": 3,
+      "title": "The biography: draft chapter",
+      "content": "'Before the final, the team doctor gave me something to help. I won. I've regretted it every day.' {victim.short} agreed to name the doctor in the book.",
+      "establishes": [
+        "motive:doctor"
+      ]
+    },
+    {
+      "id": "3B",
+      "round": 3,
+      "title": "Old team photo",
+      "content": "The national ski team, the year {victim.short} won. Standing at the back, labelled 'Team Doctor': {doctor.character_name}.",
+      "establishes": [
+        "motive:doctor"
+      ]
+    }
+  ],
+  "votes": [
+    {
+      "after_round": 1,
+      "question": "Where does the group look first?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Examine the ski pole",
+          "scene": "The group studies the pole that jammed the door.",
+          "bonus_evidence": {
+            "title": "The ski pole",
+            "content": "Engraved with the Instructor's name, but the boot room rack has eight identical engraved poles, and the lending sign-out sheet hasn't been filled in since June."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Search the Co-owner's office",
+          "scene": "Someone sneaks into the Co-owner's office.",
+          "bonus_evidence": {
+            "title": "The developer's letter",
+            "content": "A glossy brochure for '{venue.name} Luxury Resort & Spa' and a letter: 'We await your partner's signature.'"
+          }
+        }
+      ]
+    },
+    {
+      "after_round": 2,
+      "question": "What does the group check next?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Check the coat hooks",
+          "scene": "The group looks over the coats in the boot room.",
+          "bonus_evidence": {
+            "title": "The coat hooks",
+            "content": "One dark jacket is still dripping wet, hung on the hook nearest the first-aid room. Everyone else's coat is dry."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Look at the trophy cabinet",
+          "scene": "Someone opens the trophy cabinet in the lounge.",
+          "bonus_evidence": {
+            "title": "The trophy cabinet",
+            "content": "{victim.short}'s championship medal is face down, and someone has written 'LIAR' in the dust on the glass, a long time ago."
+          }
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "killer": "doctor",
+    "motive": "The Doctor gave {victim.short} a banned substance before the championship final, and {victim.short} was about to confess it in the biography.",
+    "proof": [
+      "1A",
+      "1C",
+      "2A",
+      "2B",
+      "2C",
+      "2D",
+      "2E",
+      "2F",
+      "2G",
+      "3A",
+      "3B"
+    ],
+    "reasoning": [
+      "The heater was turned up with the key from the first-aid room (1A, 1C), which only The Co-owner, The Instructor and The Doctor can get into.",
+      "Someone went out to the hut between 9:10 and 9:14 pm (2A, 2B).",
+      "The Co-owner was on the radio (2C). The Instructor and The Child were playing table tennis (2D). The Journalist and The Rival were recording an interview (2E).",
+      "The Doctor's paperwork story is false (2F), the key was dropped by the hut (2G), and the biography and team photo give the motive (3A, 3B)."
+    ]
+  },
+  "assignment_rules": [
+    "Fill all six core roles first, then optional roles.",
+    "Never assign the killer role to a protected guest.",
+    "Give The Child to a guest young enough to plausibly be the victim's child."
+  ],
+  "content_rules": [
+    "Never change a fixed fact, time, location, or the killer.",
+    "Flavour must not add any new clue, alibi, motive or suspicious behaviour.",
+    "In-jokes and habits must be affectionate: nothing about weight, looks, health, real money troubles, religion, politics, or relationships the host didn't mention.",
+    "Never name a real banned drug.",
+    "Use each guest's pronouns throughout."
+  ]
+}

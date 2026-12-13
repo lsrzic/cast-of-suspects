@@ -1,0 +1,93 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { getStore } from "@/lib/store";
+import { checkToken } from "@/lib/email";
+import { getEngine, applyCustomisation } from "@/lib/engines";
+import AutoRefresh from "@/components/AutoRefresh";
+
+export const metadata: Metadata = { title: "Your kit", robots: { index: false } };
+
+export default function KitPage(props: PageProps<"/kit/[orderId]">) {
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-14">
+      <Suspense fallback={<p className="text-muted">Loading your kit...</p>}>
+        <Kit params={props.params} searchParams={props.searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "params" | "searchParams">) {
+  const { orderId } = await params;
+  const sp = await searchParams;
+  const t = typeof sp.t === "string" ? sp.t : null;
+  if (!checkToken(orderId, t)) return <p>This link isn&apos;t valid. Please use the link in your email.</p>;
+
+  const order = await getStore().getOrder(orderId);
+  if (!order) return <p>We couldn&apos;t find this order. Please reply to your confirmation email and we&apos;ll sort it out.</p>;
+  const e = getEngine(order.story_id);
+  const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
+
+  if (order.status === "pending_payment") {
+    return (
+      <>
+        <AutoRefresh seconds={5} />
+        <h1 className="font-display text-4xl text-plum">Confirming your payment...</h1>
+        <p className="mt-4 text-muted">This page will update by itself.</p>
+      </>
+    );
+  }
+  if (order.status === "paid" || order.status === "generating") {
+    return (
+      <>
+        <AutoRefresh seconds={10} />
+        <p className="text-xs font-bold tracking-widest text-gold uppercase">Thank you!</p>
+        <h1 className="mt-1 font-display text-4xl text-plum">We&apos;re writing {title}</h1>
+        <p className="mt-4">
+          Each of your {order.guests.length} guests is getting their own character. This usually takes 5 to 10 minutes. You can close this
+          page: we&apos;ll email your kit to <strong>{order.email}</strong> as soon as it&apos;s ready.
+        </p>
+        <div className="mt-8 h-2 w-full overflow-hidden rounded bg-line">
+          <div className="h-full w-1/3 animate-pulse rounded bg-plum" />
+        </div>
+      </>
+    );
+  }
+  if (order.status === "needs_review" || order.status === "failed") {
+    return (
+      <>
+        <h1 className="font-display text-4xl text-plum">Your kit needs a little extra care</h1>
+        <p className="mt-4">
+          Our checks spotted something we want a person to look at before your kit goes out. We&apos;ve been alerted and will email{" "}
+          <strong>{order.email}</strong> within one working day. Sorry for the wait!
+        </p>
+      </>
+    );
+  }
+  if (order.status === "refunded") return <p>This order was refunded.</p>;
+  if (order.personal_data_deleted) return <p>This kit has been deleted, as promised, 30 days after the party.</p>;
+
+  return (
+    <>
+      <p className="text-xs font-bold tracking-widest text-gold uppercase">Your kit is ready</p>
+      <h1 className="mt-1 font-display text-4xl text-plum">{title}</h1>
+      <p className="mt-4">
+        Start with the <strong>host guide</strong>: it explains what to send your guests and when. Don&apos;t read the solution at the back
+        until the night!
+      </p>
+      <ul className="mt-8 divide-y divide-line rounded-lg border border-line bg-white">
+        {(order.kit_files ?? []).map((f) => (
+          <li key={f.key} className="flex items-center justify-between gap-4 p-4">
+            <span>{f.label}</span>
+            <a className="btn px-4 py-2 text-sm" href={`/api/download/${order.id}/${encodeURIComponent(f.name)}?t=${t}`}>
+              Download
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-sm text-muted">
+        This page stays available until 30 days after your party. We&apos;ve also emailed the link to {order.email}.
+      </p>
+    </>
+  );
+}

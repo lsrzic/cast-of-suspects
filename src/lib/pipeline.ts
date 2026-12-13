@@ -1,0 +1,182 @@
+import { getEngine, resolveEngine, fillRolePlaceholders, hasUnfilledPlaceholder, applyCustomisation } from "./engines";
+import { castRoles } from "./casting";
+import { writeShared, writeCharacter, reviewKit } from "./writer";
+import { renderKit } from "./pdf/render";
+import { getStore } from "./store";
+import { sendKitEmail, sendAdminAlert } from "./email";
+import type { CharacterContent, Engine, GuestInput, Kit, Order, ReviewResult, SharedContent } from "./types";
+
+const MAX_ATTEMPTS = 3;
+
+/** Runs a paid order from casting to delivered email. Safe to call more than once. */
+export async function processOrder(orderId: string): Promise<Order> {
+  const store = getStore();
+  let order = await store.getOrder(orderId);
+  if (!order) throw new Error(`Order ${orderId} not found`);
+  if (order.status !== "paid" && order.status !== "generating") return order;
+  if (order.attempts >= MAX_ATTEMPTS) {
+    return store.updateOrder(orderId, { status: "needs_review", error: "Too many attempts" });
+  }
+
+  order = await store.updateOrder(orderId, { status: "generating", attempts: order.attempts + 1, error: undefined });
+
+  try {
+    const kit = await buildKit(order);
+    const files = await renderAndStore(order, kit);
+    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered" });
+    await sendKitEmail(order);
+    return order;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const status = order.attempts >= MAX_ATTEMPTS || err instanceof NeedsReview ? "needs_review" : "paid";
+    order = await store.updateOrder(orderId, { status, error: message });
+    if (status === "needs_review") await sendAdminAlert(order, message);
+    return order;
+  }
+}
+
+export class NeedsReview extends Error {}
+
+const CONCURRENCY = 4;
+async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, items.length) }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        out[idx] = await fn(items[idx]);
+      }
+    }),
+  );
+  return out;
+}
+
+export async function buildKit(order: Order): Promise<Kit> {
+  const base = getEngine(order.story_id);
+  if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
+  const engine = resolveEngine(base, order.customisation);
+  const casting = castRoles(engine, order.guests, order.customisation, order.id);
+
+  let feedback: Map<string, string> = new Map();
+  let shared: SharedContent | null = null;
+  let names: { guest_id: string; character_name: string }[] = [];
+  let characters: CharacterContent[] = [];
+
+  for (let round = 0; round < 2; round++) {
+    if (!shared || feedback.has("shared")) {
+      const res = await writeShared(engine, order.customisation, order.guests, casting, feedback.get("shared"));
+      shared = res.shared;
+      if (!names.length) names = res.names;
+    }
+    const allNames = order.guests.map((g) => ({
+      guest_id: g.id,
+      character_name: nameFor(names, g),
+      role: titleFor(engine, casting.assignments[g.id]),
+    }));
+    const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
+    const written = await mapLimit(toWrite, (g) =>
+      writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id)),
+    );
+    characters = [...characters.filter((c) => !written.find((w) => w.guest_id === c.guest_id)), ...written];
+
+    const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
+    let review: ReviewResult = { pass: true, problems: [] };
+    if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
+    problems.push(...review.problems);
+    if (!problems.length) {
+      return { order_id: order.id, engine_id: engine.id, casting, shared, characters };
+    }
+    feedback = groupProblems(problems, order.guests);
+  }
+  throw new NeedsReview(`Kit failed checks twice: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
+}
+
+function nameFor(names: { guest_id: string; character_name: string }[], g: GuestInput) {
+  return names.find((n) => n.guest_id === g.id)?.character_name ?? g.name;
+}
+function titleFor(e: Engine, roleId: string) {
+  return (e.core_roles.find((r) => r.id === roleId)?.title ?? e.optional_roles.find((r) => r.id === roleId)?.title ?? roleId).replace(
+    " (the killer)",
+    "",
+  );
+}
+
+function groupProblems(problems: { where: string; problem: string }[], guests: GuestInput[]) {
+  const map = new Map<string, string>();
+  for (const p of problems) {
+    const key = guests.find((g) => p.where.includes(g.id)) ? guests.find((g) => p.where.includes(g.id))!.id : "shared";
+    map.set(key, [map.get(key), p.problem].filter(Boolean).join("\n"));
+  }
+  return map;
+}
+
+/** Checks that don't need AI: everything present, names unique, secrets kept, no broken placeholders. */
+export function deterministicChecks(
+  e: Engine,
+  guests: GuestInput[],
+  shared: SharedContent,
+  characters: CharacterContent[],
+  assignments: Record<string, string>,
+) {
+  const problems: { where: string; problem: string }[] = [];
+  for (const g of guests) {
+    const ch = characters.find((c) => c.guest_id === g.id);
+    if (!ch) problems.push({ where: g.id, problem: "Missing character booklet." });
+    else if (ch.role_id !== assignments[g.id]) problems.push({ where: g.id, problem: "Booklet is for the wrong role." });
+  }
+  const names = characters.map((c) => c.character_name.trim().toLowerCase());
+  if (new Set(names).size !== names.length) problems.push({ where: "shared", problem: "Two guests share a character name." });
+
+  const killerId = e.killer_role;
+  for (const ch of characters) {
+    if (ch.role_id === killerId) continue;
+    const text = JSON.stringify(ch).toLowerCase();
+    if (text.includes("you are the killer") || text.includes("you killed"))
+      problems.push({ where: ch.guest_id, problem: "An innocent guest's booklet says they are the killer." });
+  }
+  const killer = characters.find((c) => c.role_id === killerId);
+  if (killer) {
+    const missing = Object.keys(e.core_roles.find((r) => r.id === killerId)?.slot_rules ?? {}).filter(
+      (k) => !killer.extras.find((x) => x.key === k && x.value.trim()),
+    );
+    if (missing.length) problems.push({ where: killer.guest_id, problem: `Missing extras: ${missing.join(", ")}.` });
+  }
+  for (const x of e.evidence) {
+    const t = fillRolePlaceholders(x.content + x.title, characters);
+    if (hasUnfilledPlaceholder(t)) problems.push({ where: "shared", problem: `Evidence ${x.id} has an unfilled name.` });
+  }
+  const sharedText = JSON.stringify(shared);
+  if (hasUnfilledPlaceholder(sharedText)) problems.push({ where: "shared", problem: "Shared text has an unfilled {placeholder}." });
+  return problems;
+}
+
+async function renderAndStore(order: Order, kit: Kit) {
+  const store = getStore();
+  const base = getEngine(order.story_id)!;
+  const engine = resolveEngine(base, order.customisation);
+  const photos: Record<string, Buffer | undefined> = {};
+  await Promise.all(
+    order.guests.map(async (g) => {
+      if (g.photo_key) photos[g.id] = (await store.getFile("photos", g.photo_key)) ?? undefined;
+    }),
+  );
+  const files = await renderKit({
+    engine,
+    title: applyCustomisation(base.title_template, order.customisation),
+    c: order.customisation,
+    shared: kit.shared,
+    characters: kit.characters,
+    guests: order.guests,
+    photos,
+    roleTitle: (id) => engine.core_roles.find((r) => r.id === id)?.title ?? engine.optional_roles.find((r) => r.id === id)?.title ?? id,
+  });
+  const out = [];
+  for (const f of files) {
+    const key = `${order.id}/${f.name}`;
+    await store.putFile("kits", key, f.data, f.contentType);
+    out.push({ key, name: f.name, label: f.label });
+  }
+  await store.putFile("kits", `${order.id}/kit.json`, Buffer.from(JSON.stringify(kit, null, 2)), "application/json");
+  return out;
+}

@@ -1,0 +1,588 @@
+{
+  "id": "till-death-at-the-vineyard",
+  "version": 1,
+  "title": "Last Pour at Ashby Estate",
+  "title_template": "Last Pour at {venue.name}",
+  "tagline": "A glamorous vintage-release party. One very special decanter. One very final toast.",
+  "blurb": "The whole family has gathered at the vineyard to celebrate the release of this year's wine. At the big toast, the matriarch raises her famous decanter, drinks, and collapses. Somebody poisoned it in the barrel room, and everyone has a reason to be glad. Ideal for milestone birthdays, anniversaries and long dinner parties.",
+  "players": {
+    "min": 6,
+    "max": 16
+  },
+  "age_rating": "16+",
+  "duration_minutes": [
+    120,
+    150
+  ],
+  "tone": "Glamorous, gossipy, funny, not gory",
+  "default_dress_code": "Vineyard glam: linen, sundresses, sharp shirts and a statement hat",
+  "scene": "barrel room",
+  "setting": {
+    "place": "{venue.name}, a family vineyard in {area.name} (fictional)",
+    "occasion": "The release party for this year's wine, Saturday evening",
+    "locations": [
+      "marquee",
+      "barrel room",
+      "cellar door",
+      "office",
+      "car park",
+      "stage",
+      "top block of vines",
+      "dance floor"
+    ]
+  },
+  "victim": {
+    "name": "{victim.name}",
+    "short": "{victim.short}",
+    "age": 71,
+    "played_by_guest": false,
+    "defaults": {
+      "name": "Rosalind \"Roz\" Ashby",
+      "short": "Roz",
+      "pronoun": "she"
+    },
+    "description": "Founder and head winemaker of {venue.name}. Charming, ferocious, and famous for one tradition: at every release party {victim.he} decants the first bottle personally and nobody else touches that decanter.",
+    "time_of_death": "21:58",
+    "cause": "Poison in {victim.his} personal decanter, drunk at the 9:50 pm toast"
+  },
+  "killer_role": "manager",
+  "timeline": [
+    {
+      "time": "17:00",
+      "event": "{victim.short} tells the Vineyard Manager, privately, 'I know about the grapes. Tonight, everyone will know.'"
+    },
+    {
+      "time": "21:00",
+      "event": "{victim.short} decants the first bottle in the barrel room, leaves the decanter on a barrel-head to breathe, and locks the door (keypad log: {victim.short}'s code)."
+    },
+    {
+      "time": "21:00",
+      "event": "The Critic begins a guided tasting at the cellar door that runs until 9:40 pm."
+    },
+    {
+      "time": "21:05",
+      "event": "The New Spouse and The Rival Winemaker meet secretly in the car park (security camera 9:10 pm to 9:35 pm)."
+    },
+    {
+      "time": "21:15",
+      "event": "The Heir starts a sound check on stage with the band (band's video 9:15 pm to 9:30 pm)."
+    },
+    {
+      "time": "21:18",
+      "event": "The Accountant starts leading a conga line on the dance floor (photographer's photos 9:18 pm to 9:27 pm)."
+    },
+    {
+      "time": "21:20",
+      "event": "The Vineyard Manager tells a staff member they're 'off to check the frost fans in the top block'."
+    },
+    {
+      "time": "21:22",
+      "event": "The barrel room door is opened with the staff code. The Manager poisons the decanter."
+    },
+    {
+      "time": "21:26",
+      "event": "The Manager leaves the barrel room and slips a small empty vial into the pocket of their work jacket on the hook by the door."
+    },
+    {
+      "time": "21:45",
+      "event": "{victim.short} collects the decanter (keypad log: {victim.short}'s code) and carries it straight to the marquee. Photos show nobody else touches it."
+    },
+    {
+      "time": "21:50",
+      "event": "The toast. Only {victim.short} drinks from the decanter."
+    },
+    {
+      "time": "21:58",
+      "event": "{victim.short} collapses and dies."
+    }
+  ],
+  "customisable": [
+    {
+      "key": "venue_name",
+      "label": "Name of the vineyard",
+      "default": "Ashby Estate"
+    },
+    {
+      "key": "area_name",
+      "label": "Name of the wine region",
+      "default": "Kōwhai Valley"
+    },
+    {
+      "key": "victim_name",
+      "label": "Victim's full name",
+      "default": "Rosalind \"Roz\" Ashby",
+      "help": "The victim is a made-up character, not one of your guests."
+    },
+    {
+      "key": "victim_short",
+      "label": "What everyone calls the victim",
+      "default": "Roz"
+    },
+    {
+      "key": "victim_pronoun",
+      "label": "Victim's pronouns",
+      "default": "she",
+      "help": "he, she or they"
+    },
+    {
+      "key": "dress_code",
+      "label": "Dress code",
+      "default": "Vineyard glam: linen, sundresses, sharp shirts and a statement hat"
+    }
+  ],
+  "host_intro": "Welcome to {venue.name}, the family vineyard in {area.name}, where tonight we celebrate the release of this year's wine. Our host, {victim.name}, founded the vineyard forty years ago and still rules it with a corkscrew of iron. Every year {victim.short} decants the first bottle in the barrel room, and nobody else touches that decanter. At 9:50 pm {victim.short} raised the decanter for the toast, drank, and a few minutes later collapsed. The decanter had been poisoned. The gates are locked and the police are an hour away. One of you did this.",
+  "core_roles": [
+    {
+      "id": "heir",
+      "title": "The Heir",
+      "summary": "{victim.short}'s eldest child, who wants to sell the vineyard to a big wine company.",
+      "fixed_facts": [
+        "Wants {victim.short} to sell the vineyard; they argued about it in front of guests this afternoon.",
+        "Knows the barrel room staff code.",
+        "Was on stage sound-checking with the band from 9:15 pm to 9:30 pm."
+      ],
+      "secret": "Has already signed a 'letter of intent' with the wine company, without telling {victim.short}.",
+      "has_access": true,
+      "location_at_time_of_death": "stage",
+      "alibi_evidence": [
+        "2C"
+      ],
+      "slot_rules": {
+        "relationship": "child of the victim; pick son, daughter or child to fit the guest"
+      },
+      "reveals": {
+        "1": [
+          "The afternoon argument is public."
+        ],
+        "2": [
+          "Points to the band's video as proof of the sound check."
+        ],
+        "3": [
+          "Admits the letter of intent if pressed."
+        ]
+      }
+    },
+    {
+      "id": "spouse",
+      "title": "The New Spouse",
+      "summary": "Married {victim.short} last year. Half the family thinks it's for the money.",
+      "fixed_facts": [
+        "Knows the barrel room staff code.",
+        "Inherits {victim.short}'s share of the vineyard.",
+        "Was in the car park with The Rival Winemaker from 9:10 pm to 9:35 pm."
+      ],
+      "secret": "Was secretly asking The Rival Winemaker what their share of the vineyard would sell for.",
+      "has_access": true,
+      "location_at_time_of_death": "car park",
+      "alibi_evidence": [
+        "3A"
+      ],
+      "constraint_tags": [
+        "married_to_victim"
+      ],
+      "reveals": {
+        "1": [
+          "Grief-stricken, or acting it."
+        ],
+        "2": [
+          "Claims to have been in the bathroom fixing their hair."
+        ],
+        "3": [
+          "Admits the car park meeting when shown 3A."
+        ]
+      }
+    },
+    {
+      "id": "rival",
+      "title": "The Rival Winemaker",
+      "summary": "Runs the vineyard next door. Has lost Best Wine in Show to {victim.short} nine years running.",
+      "fixed_facts": [
+        "Has never been given the barrel room code.",
+        "Buys extra grapes every year through a broker.",
+        "Was in the car park with The New Spouse from 9:10 pm to 9:35 pm."
+      ],
+      "secret": "Has been buying cheap 'mystery' grapes through a broker for years. They're suspiciously good.",
+      "has_access": false,
+      "location_at_time_of_death": "car park",
+      "alibi_evidence": [
+        "3A"
+      ],
+      "reveals": {
+        "1": [
+          "The rivalry is public."
+        ],
+        "2": [
+          "Claims to have been 'getting something from the car'."
+        ],
+        "3": [
+          "Admits the car park meeting when shown 3A, and is horrified by the weighbridge dockets."
+        ]
+      }
+    },
+    {
+      "id": "critic",
+      "title": "The Critic",
+      "summary": "The country's most feared wine critic. Gave {victim.short}'s last vintage two stars.",
+      "fixed_facts": [
+        "Has never been given the barrel room code.",
+        "Ran a guided tasting at the cellar door from 9:00 pm to 9:40 pm.",
+        "{victim.short} called them 'a palate with a pen' in a newspaper interview."
+      ],
+      "secret": "Can't actually tell red from white with their eyes closed.",
+      "has_access": false,
+      "location_at_time_of_death": "cellar door",
+      "alibi_evidence": [
+        "2D"
+      ],
+      "reveals": {
+        "1": [
+          "The two-star review is public."
+        ],
+        "2": [
+          "Produces the signed tasting sheets."
+        ],
+        "3": [
+          "Admits the secret only under heavy pressure."
+        ]
+      }
+    },
+    {
+      "id": "accountant",
+      "title": "The Accountant",
+      "summary": "Has done the vineyard's books for twenty years. Knows where every dollar goes.",
+      "fixed_facts": [
+        "Has never been given the barrel room code.",
+        "Noticed the vineyard's grape tonnage was lower than it should be.",
+        "Led a conga line on the dance floor from 9:18 pm to 9:27 pm."
+      ],
+      "secret": "Told {victim.short} last week that grapes were going missing, and has been terrified ever since.",
+      "has_access": false,
+      "location_at_time_of_death": "dance floor",
+      "alibi_evidence": [
+        "2E"
+      ],
+      "reveals": {
+        "1": [
+          "Seems nervous all night."
+        ],
+        "2": [
+          "Proudly shows off the conga line photos."
+        ],
+        "3": [
+          "Confirms grapes were going missing."
+        ]
+      }
+    },
+    {
+      "id": "manager",
+      "title": "The Vineyard Manager (the killer)",
+      "summary": "Has run the vines at {venue.name} for thirty years. Practically family.",
+      "fixed_facts": [
+        "Knows the barrel room staff code.",
+        "Said at 9:20 pm they were 'off to check the frost fans in the top block'.",
+        "Their work jacket hangs on a hook by the barrel room door."
+      ],
+      "secret": "Has been secretly selling {venue.name}'s best grapes to The Rival Winemaker through a broker for years. {victim.short} found out today and planned to announce it at the toast, so they poisoned the decanter.",
+      "is_killer": true,
+      "has_access": true,
+      "location_at_time_of_death": "barrel room",
+      "alibi_evidence": [],
+      "slot_rules": {
+        "broker_name": "An invented broker company name"
+      },
+      "killer_guidance": "Stick to the frost-fan story. Point people at The Heir's plan to sell, The Spouse's inheritance and The Critic's review. Act heartbroken.",
+      "reveals": {
+        "1": [
+          "Shares a fond story about {victim.short} and the vines."
+        ],
+        "2": [
+          "Tells the frost-fan story."
+        ],
+        "3": [
+          "Denies the grape sales until the accusation."
+        ]
+      }
+    }
+  ],
+  "optional_roles": [
+    {
+      "id": "photographer",
+      "title": "The Photographer",
+      "secret": "Deletes every photo where they look bad, including the ones they're not in.",
+      "witness": "Took the photos of the conga line, with The Accountant at the front the whole time.",
+      "repeats_evidence": "2E"
+    },
+    {
+      "id": "band_singer",
+      "title": "The Band Singer",
+      "secret": "Mimes the high notes.",
+      "witness": "The Heir was on stage with the band for the whole sound check.",
+      "repeats_evidence": "2C"
+    },
+    {
+      "id": "cellar_hand",
+      "title": "The Cellar Hand",
+      "secret": "Drinks the tasting samples.",
+      "witness": "Saw {victim.short} carry the decanter straight to the marquee without putting it down.",
+      "repeats_evidence": "1C"
+    },
+    {
+      "id": "influencer",
+      "title": "The Lifestyle Influencer",
+      "secret": "Doesn't drink; it's grape juice in every photo.",
+      "witness": "Filmed the Spouse and the Rival whispering in the car park while doing a 'golden hour' video.",
+      "repeats_evidence": "3A"
+    },
+    {
+      "id": "caterer",
+      "title": "The Caterer",
+      "secret": "The 'handmade' canapés came from the supermarket.",
+      "witness": "Saw the Vineyard Manager come out of the barrel room at about 9:26, not from the top block.",
+      "repeats_evidence": "2B"
+    },
+    {
+      "id": "frost_tech",
+      "title": "The Frost-Fan Technician",
+      "secret": "Has never actually seen a frost.",
+      "witness": "The frost fans log every start, and nobody touched them tonight.",
+      "repeats_evidence": "2F"
+    },
+    {
+      "id": "tasting_guest",
+      "title": "The Tasting Guest",
+      "secret": "Wrote 'tastes like wine' on every tasting note.",
+      "witness": "The Critic ran the cellar-door tasting the whole time.",
+      "repeats_evidence": "2D"
+    },
+    {
+      "id": "cousin",
+      "title": "The Cousin",
+      "secret": "Is wearing the Heir's borrowed suit.",
+      "witness": "The staff code is only given to family and the Vineyard Manager.",
+      "repeats_evidence": "2A"
+    },
+    {
+      "id": "neighbour",
+      "title": "The Neighbour",
+      "secret": "Has been 'borrowing' the vineyard's wheelbarrow for a decade.",
+      "witness": "Saw grape trucks leave the vineyard at dawn, heading the wrong way.",
+      "repeats_evidence": "3B"
+    },
+    {
+      "id": "celebrant",
+      "title": "The Celebrant",
+      "secret": "Is only here for the cheese.",
+      "witness": "Heard {victim.short} say this afternoon, 'Tonight, everyone will know.'",
+      "repeats_evidence": "3C"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "1A",
+      "round": 1,
+      "title": "Police note",
+      "content": "{victim.short} died at 9:58 pm after drinking from {victim.his} personal decanter at the 9:50 toast. The decanter contained poison. No other glass or bottle did.",
+      "establishes": [
+        "time_of_death",
+        "poisoned_decanter"
+      ]
+    },
+    {
+      "id": "1B",
+      "round": 1,
+      "title": "Map of {venue.name}",
+      "content": "Marquee, stage, dance floor, cellar door, office, barrel room, car park and the top block of vines with its frost fans.",
+      "establishes": [
+        "geography"
+      ]
+    },
+    {
+      "id": "1C",
+      "round": 1,
+      "title": "Photographer's toast photos",
+      "content": "Photos from 9:45 to 9:50 pm show {victim.short} carrying the decanter from the barrel room to the marquee and pouring it alone. Nobody else touches it. It must have been poisoned in the barrel room.",
+      "establishes": [
+        "poisoned_in_barrel_room"
+      ]
+    },
+    {
+      "id": "2A",
+      "round": 2,
+      "title": "Staff noticeboard memo",
+      "content": "'New barrel room staff code. Only for {heir.character_name}, {spouse.character_name} and {manager.character_name}. Do not share!'",
+      "establishes": [
+        "code_knowers"
+      ]
+    },
+    {
+      "id": "2B",
+      "round": 2,
+      "title": "Barrel room keypad log",
+      "content": "9:00 pm: {victim.short}'s code (in). 9:22 pm: staff code (in). 9:26 pm: door opened from inside. 9:45 pm: {victim.short}'s code (in).",
+      "establishes": [
+        "poisoning_time"
+      ]
+    },
+    {
+      "id": "2C",
+      "round": 2,
+      "title": "Band's sound-check video",
+      "content": "Video timestamped 9:15 to 9:30 pm shows {heir.character_name} on stage with the band the whole time.",
+      "establishes": [
+        "alibi:heir"
+      ]
+    },
+    {
+      "id": "2D",
+      "round": 2,
+      "title": "Signed tasting sheets",
+      "content": "Tasting notes from the cellar door, signed and timed by {critic.character_name} at 9:05, 9:15, 9:24 and 9:38 pm.",
+      "establishes": [
+        "alibi:critic"
+      ]
+    },
+    {
+      "id": "2E",
+      "round": 2,
+      "title": "Conga line photos",
+      "content": "Photos from 9:18 to 9:27 pm show {accountant.character_name} leading a conga line around the dance floor.",
+      "establishes": [
+        "alibi:accountant"
+      ]
+    },
+    {
+      "id": "2F",
+      "round": 2,
+      "title": "Frost-fan log",
+      "content": "The frost fans in the top block log every start and stop. Tonight: no activity. Frost forecast: none.",
+      "establishes": [
+        "manager_lie"
+      ]
+    },
+    {
+      "id": "3A",
+      "round": 3,
+      "title": "Car park security camera",
+      "content": "Stills from 9:10 to 9:35 pm show {spouse.character_name} and {rival.character_name} deep in conversation by the cars.",
+      "establishes": [
+        "alibi:spouse",
+        "alibi:rival"
+      ]
+    },
+    {
+      "id": "3B",
+      "round": 3,
+      "title": "Weighbridge dockets",
+      "content": "Dockets for grapes from {venue.name}'s best block, sold to {rival.character_name}'s winery through '{manager.broker_name}'. Every one is initialled by {manager.character_name}.",
+      "establishes": [
+        "motive:manager"
+      ]
+    },
+    {
+      "id": "3C",
+      "round": 3,
+      "title": "{victim.short}'s speech notes",
+      "content": "Found in {victim.his} pocket: 'Thank you all... and one more thing. Someone here has been stealing our grapes for years. Tonight, they're done.' In the margin: '{manager.first_name}??'",
+      "establishes": [
+        "motive:manager"
+      ]
+    },
+    {
+      "id": "3D",
+      "round": 3,
+      "title": "The work jacket",
+      "content": "In the pocket of {manager.character_name}'s work jacket, hanging by the barrel room door: a small, empty glass vial.",
+      "establishes": [
+        "physical:manager"
+      ]
+    }
+  ],
+  "votes": [
+    {
+      "after_round": 1,
+      "question": "Where does the group look first?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Test the other decanters",
+          "scene": "The bravest guest sniffs every other decanter on the tables.",
+          "bonus_evidence": {
+            "title": "The other decanters",
+            "content": "Every other decanter is fine. Only {victim.short}'s was poisoned."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Search the Rival's car",
+          "scene": "The group peers into the Rival Winemaker's car.",
+          "bonus_evidence": {
+            "title": "The Rival's car",
+            "content": "A box of chocolates with a card: 'For {victim.short}. Truce? x' The seal hasn't been broken."
+          }
+        }
+      ]
+    },
+    {
+      "after_round": 2,
+      "question": "What does the group check next?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Walk up to the frost fans",
+          "scene": "Torches out, the group trudges up to the top block.",
+          "bonus_evidence": {
+            "title": "The frost fans",
+            "content": "The control box is padlocked and covered in undisturbed cobwebs. Nobody has been up here tonight."
+          }
+        },
+        {
+          "id": "B",
+          "label": "Read the guest book",
+          "scene": "Someone flicks through the guest book by the marquee entrance.",
+          "bonus_evidence": {
+            "title": "The guest book",
+            "content": "A note from the Accountant: '{victim.short}, the grape numbers still don't add up. Monday?'"
+          }
+        }
+      ]
+    }
+  ],
+  "solution": {
+    "killer": "manager",
+    "motive": "The Vineyard Manager had been secretly selling the vineyard's best grapes to the Rival through a broker. {victim.short} found out and planned to expose them at the toast.",
+    "proof": [
+      "1A",
+      "1C",
+      "2A",
+      "2B",
+      "2C",
+      "3A",
+      "2D",
+      "2E",
+      "2F",
+      "3B",
+      "3C",
+      "3D"
+    ],
+    "reasoning": [
+      "The decanter was poisoned in the barrel room (1A, 1C).",
+      "Someone used the staff code at 9:22 pm (2B), and only The Heir, The New Spouse and The Vineyard Manager knew it (2A).",
+      "The Heir was on stage (2C). The New Spouse was in the car park with The Rival (3A).",
+      "The Critic and The Accountant were seen elsewhere too (2D, 2E).",
+      "The Manager's frost-fan story is a lie (2F), and the dockets, speech notes and empty vial point to them (3B, 3C, 3D)."
+    ]
+  },
+  "assignment_rules": [
+    "Fill all six core roles first, then optional roles.",
+    "Never assign the killer role to a protected guest.",
+    "Never give The New Spouse role to a teenager.",
+    "Avoid giving The New Spouse to a guest whose real partner is at the party, unless the host allows it."
+  ],
+  "content_rules": [
+    "Never change a fixed fact, time, location, or the killer.",
+    "Flavour must not add any new clue, alibi, motive or suspicious behaviour.",
+    "In-jokes and habits must be affectionate: nothing about weight, looks, health, real money troubles, religion, politics, or relationships the host didn't mention.",
+    "Never name a real poison or describe how to make or use one.",
+    "Use each guest's pronouns throughout."
+  ]
+}

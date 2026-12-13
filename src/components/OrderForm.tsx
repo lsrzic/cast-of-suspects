@@ -1,0 +1,499 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { Customisable, Customisation, GuestInput } from "@/lib/types";
+
+type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
+
+const STEPS = ["Your guests", "Make it yours", "Party details", "Check and pay"] as const;
+
+function stripPhoto(g: Guest): Omit<Guest, "photo" | "photoUrl"> {
+  const copy = { ...g };
+  delete copy.photo;
+  delete copy.photoUrl;
+  return copy;
+}
+
+const noop = () => () => {};
+
+function newGuest(n: number): Guest {
+  return {
+    id: `g${n}`,
+    name: "",
+    pronouns: "she/her",
+    age_band: "adult",
+    job: "",
+    hobby: "",
+    habit: "",
+    in_joke: "",
+    protected_from_killer: false,
+    prefers_small_role: false,
+  };
+}
+
+/** Shrinks a photo to a 600px JPEG in the browser (also converts iPhone HEIC on Safari). */
+async function toJpeg(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error("Couldn't read that photo. Try a JPEG or PNG."));
+      i.src = url;
+    });
+    const size = 600;
+    const scale = Math.min(1, size / Math.min(img.width, img.height));
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    // centre-crop to a square
+    const side = Math.min(w, h);
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, (w - side) / -2, (h - side) / -2, w, h);
+    return await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Photo failed"))), "image/jpeg", 0.85));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export default function OrderForm({
+  storyId,
+  min,
+  max,
+  customisable,
+  defaults,
+}: {
+  storyId: string;
+  min: number;
+  max: number;
+  customisable: Customisable[];
+  defaults: Customisation;
+}) {
+  const draftKey = `cos-draft-${storyId}`;
+  const [step, setStep] = useState(0);
+  const [guests, setGuests] = useState<Guest[]>(() => Array.from({ length: min }, (_, i) => newGuest(i + 1)));
+  const [c, setC] = useState<Customisation>(defaults);
+  const [email, setEmail] = useState("");
+  const [terms, setTerms] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // A saved draft (without photos) from an earlier visit
+  const savedDraft = useSyncExternalStore(
+    noop,
+    () => localStorage.getItem(draftKey),
+    () => null,
+  );
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  const restoreDraft = () => {
+    try {
+      const d = JSON.parse(savedDraft ?? "null");
+      if (d?.guests?.length) setGuests(d.guests);
+      if (d?.c) setC({ ...defaults, ...d.c });
+      if (d?.email) setEmail(d.email);
+    } catch {}
+    setDraftDismissed(true);
+  };
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!touched) return;
+    localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email }));
+  }, [guests, c, email, draftKey, touched]);
+
+  const price = guests.length <= 10 ? 79 : 99;
+  const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
+  const setGuest = (id: string, patch: Partial<Guest>) => setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, ...patch } : g)));
+
+  const addGuest = () => {
+    if (guests.length >= max) return;
+    const used = new Set(guests.map((g) => g.id));
+    let n = 1;
+    while (used.has(`g${n}`)) n++;
+    setGuests([...guests, newGuest(n)]);
+  };
+  const removeGuest = (id: string) => {
+    if (guests.length <= min) return;
+    setGuests(guests.filter((g) => g.id !== id).map((g) => (g.partner_guest_id === id ? { ...g, partner_guest_id: undefined } : g)));
+    if (c.killer_guest_id === id) set("killer_guest_id", "random");
+  };
+
+  const stepError = useMemo(() => {
+    if (step === 0) {
+      if (guests.some((g) => !g.name.trim())) return "Every guest needs a name.";
+      if (guests.some((g) => !g.job.trim() || !g.hobby.trim())) return "Add a job and a hobby for every guest, it makes the characters much better.";
+      if (guests.every((g) => g.protected_from_killer || g.age_band === "teen")) return "At least one adult guest must be allowed to be the killer.";
+    }
+    if (step === 1) {
+      for (const f of customisable) if (!String(c[f.key] ?? "").trim()) return `Please fill in "${f.label}".`;
+    }
+    if (step === 2) {
+      if (!c.party_date) return "Please choose the party date.";
+      if (!/^\S+@\S+\.\S+$/.test(email)) return "Please enter your email so we can send your kit.";
+    }
+    return "";
+  }, [step, guests, c, email, customisable]);
+
+  const next = () => {
+    if (stepError) return setError(stepError);
+    setError("");
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submit = async () => {
+    if (!terms) return setError("Please accept the terms of sale.");
+    setBusy(true);
+    setError("");
+    try {
+      const fd = new FormData();
+      const payload = {
+        story_id: storyId,
+        email,
+        accepted_terms: true,
+        customisation: c,
+        guests: guests.map((g) => ({ ...stripPhoto(g), partner_guest_id: g.partner_guest_id ?? "" })),
+      };
+      fd.set("order", JSON.stringify(payload));
+      for (const g of guests) if (g.photo) fd.set(`photo_${g.id}`, new File([g.photo], `${g.id}.jpg`, { type: "image/jpeg" }));
+      const res = await fetch("/api/orders", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+      localStorage.removeItem(draftKey);
+      window.location.href = data.url;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-8" onInput={() => setTouched(true)} onChange={() => setTouched(true)}>
+      {savedDraft && !draftDismissed && !touched && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold bg-white p-4 text-sm">
+          <span>You started personalising this story before. Pick up where you left off? (Photos need adding again.)</span>
+          <span className="flex gap-2">
+            <button type="button" className="btn px-3 py-1" onClick={restoreDraft}>
+              Restore
+            </button>
+            <button type="button" className="btn-ghost px-3 py-1" onClick={() => setDraftDismissed(true)}>
+              Start fresh
+            </button>
+          </span>
+        </div>
+      )}
+      <ol className="mb-8 grid grid-cols-4 gap-2 text-xs font-bold sm:text-sm">
+        {STEPS.map((s, i) => (
+          <li key={s} className={`border-t-4 pt-2 ${i <= step ? "border-plum text-plum" : "border-line text-muted"}`}>
+            {i + 1}. {s}
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (
+        <section>
+          <p className="mb-6 text-muted">
+            Tell us about each guest. The more you share, the funnier their character. Keep in-jokes kind, everyone will read them!
+          </p>
+          <div className="space-y-6">
+            {guests.map((g, i) => (
+              <div key={g.id} className="rounded-lg border border-line bg-white p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <p className="font-display text-xl text-plum">Guest {i + 1}</p>
+                  {guests.length > min && (
+                    <button type="button" onClick={() => removeGuest(g.id)} className="text-sm text-muted hover:text-plum">
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-[120px_1fr]">
+                  <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-line bg-paper text-center text-xs text-muted hover:border-plum">
+                    {g.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={g.photoUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span>
+                        Add photo
+                        <br />
+                        (optional)
+                      </span>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (ev) => {
+                        const f = ev.target.files?.[0];
+                        if (!f) return;
+                        try {
+                          const blob = await toJpeg(f);
+                          setGuest(g.id, { photo: blob, photoUrl: URL.createObjectURL(blob) });
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : "Photo failed");
+                        }
+                      }}
+                    />
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="label">Name</label>
+                      <input className="field" value={g.name} maxLength={40} onChange={(e) => setGuest(g.id, { name: e.target.value })} placeholder={i === 0 ? "Aunty Sue" : ""} />
+                    </div>
+                    <div>
+                      <label className="label">Pronouns</label>
+                      <select className="field" value={g.pronouns} onChange={(e) => setGuest(g.id, { pronouns: e.target.value })}>
+                        <option>she/her</option>
+                        <option>he/him</option>
+                        <option>they/them</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label">Age</label>
+                      <select className="field" value={g.age_band} onChange={(e) => setGuest(g.id, { age_band: e.target.value as Guest["age_band"] })}>
+                        <option value="teen">Teen (16–19)</option>
+                        <option value="adult">Adult</option>
+                        <option value="older">Older adult</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="label">Job (real or retired)</label>
+                    <input className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                  </div>
+                  <div>
+                    <label className="label">Hobby or passion</label>
+                    <input className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
+                  </div>
+                  <div>
+                    <label className="label">A famous habit</label>
+                    <input className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
+                  </div>
+                  <div>
+                    <label className="label">A kind in-joke about them</label>
+                    <input className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={g.protected_from_killer} onChange={(e) => setGuest(g.id, { protected_from_killer: e.target.checked })} />
+                    Can&apos;t be the killer
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={g.prefers_small_role} onChange={(e) => setGuest(g.id, { prefers_small_role: e.target.checked })} />
+                    Prefers a smaller role
+                  </label>
+                  <label className="flex items-center gap-2">
+                    Partner at the party:
+                    <select
+                      className="rounded border border-line bg-white px-2 py-1"
+                      value={g.partner_guest_id ?? ""}
+                      onChange={(e) => {
+                        const pid = e.target.value || undefined;
+                        setGuests((gs) =>
+                          gs.map((x) => {
+                            if (x.id === g.id) return { ...x, partner_guest_id: pid };
+                            if (pid && x.id === pid) return { ...x, partner_guest_id: g.id };
+                            if (x.partner_guest_id === g.id && x.id !== pid) return { ...x, partner_guest_id: undefined };
+                            return x;
+                          }),
+                        );
+                      }}
+                    >
+                      <option value="">None</option>
+                      {guests
+                        .filter((x) => x.id !== g.id)
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name || `Guest ${guests.indexOf(x) + 1}`}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+          {guests.length < max && (
+            <button type="button" onClick={addGuest} className="btn-ghost mt-6">
+              + Add a guest ({guests.length} of {max})
+            </button>
+          )}
+        </section>
+      )}
+
+      {step === 1 && (
+        <section className="space-y-5">
+          <p className="text-muted">Change anything you like. The story&apos;s clues and solution stay exactly the same.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {customisable.map((f) => (
+              <div key={f.key}>
+                <label className="label">{f.label}</label>
+                {f.key === "victim_pronoun" ? (
+                  <select className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
+                    <option value="he">he</option>
+                    <option value="she">she</option>
+                    <option value="they">they</option>
+                  </select>
+                ) : (
+                  <input className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
+                )}
+                {f.help && <p className="mt-1 text-xs text-muted">{f.help}</p>}
+              </div>
+            ))}
+            <div>
+              <label className="label">Family pet to include (optional)</label>
+              <input className="field" value={c.pet} maxLength={80} onChange={(e) => set("pet", e.target.value)} placeholder="Biscuit the labrador" />
+            </div>
+            <div>
+              <label className="label">What&apos;s for dinner (optional)</label>
+              <input className="field" value={c.dinner_menu} maxLength={120} onChange={(e) => set("dinner_menu", e.target.value)} placeholder="Roast lamb, then pavlova" />
+            </div>
+            <div>
+              <label className="label">Tone</label>
+              <select className="field" value={c.tone} onChange={(e) => set("tone", e.target.value as Customisation["tone"])}>
+                <option value="cosy">Cosy and silly</option>
+                <option value="classic">Classic whodunnit</option>
+                <option value="spooky">Spooky (still not gory)</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Who is the killer?</label>
+              <select className="field" value={c.killer_guest_id} onChange={(e) => set("killer_guest_id", e.target.value)}>
+                <option value="random">Surprise me (picked at random)</option>
+                {guests
+                  .filter((g) => g.age_band !== "teen")
+                  .map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name || g.id}
+                    </option>
+                  ))}
+              </select>
+              <p className="mt-1 text-xs text-muted">Only you will know. The killer finds out from their booklet.</p>
+            </div>
+          </div>
+          <div>
+            <label className="label">Anything else about your family we could weave in? (optional)</label>
+            <textarea
+              className="field min-h-24"
+              maxLength={500}
+              value={c.extra_family_details}
+              onChange={(e) => set("extra_family_details", e.target.value)}
+              placeholder="We always play cards after dinner. Grandad's famous saying is 'righto'. The bach has a tui that wakes everyone at 5am."
+            />
+          </div>
+          <div className="flex flex-wrap gap-6 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={c.host_plays_detective} onChange={(e) => set("host_plays_detective", e.target.checked)} />
+              The host plays the detective
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={c.allow_couple_romance} onChange={(e) => set("allow_couple_romance", e.target.checked)} />
+              It&apos;s fine to give real couples a pretend romance with someone else
+            </label>
+          </div>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">Party date</label>
+            <input type="date" className="field" value={c.party_date} onChange={(e) => set("party_date", e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Start time</label>
+            <input className="field" value={c.party_time} maxLength={20} onChange={(e) => set("party_time", e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">Address for the invitations (optional)</label>
+            <input className="field" value={c.party_address} maxLength={140} onChange={(e) => set("party_address", e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Host&apos;s name for the invitations</label>
+            <input className="field" value={c.host_name} maxLength={40} onChange={(e) => set("host_name", e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Your email (we send the kit here)</label>
+            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">A note on the invitations (optional)</label>
+            <input className="field" value={c.invite_message} maxLength={200} onChange={(e) => set("invite_message", e.target.value)} placeholder="BYO torch. And an alibi." />
+          </div>
+        </section>
+      )}
+
+      {step === 3 && (
+        <section>
+          <div className="rounded-lg border border-line bg-white p-6">
+            <p className="font-display text-2xl text-plum">
+              {guests.length} guests · NZ${price}
+            </p>
+            <ul className="mt-4 space-y-1 text-sm">
+              <li>
+                <strong>Setting:</strong> {c.venue_name}, {c.area_name}
+              </li>
+              <li>
+                <strong>Victim:</strong> {c.victim_name}
+              </li>
+              <li>
+                <strong>Party:</strong> {c.party_date} {c.party_time}
+              </li>
+              <li>
+                <strong>Killer:</strong> {c.killer_guest_id === "random" ? "Picked at random" : guests.find((g) => g.id === c.killer_guest_id)?.name}
+              </li>
+              <li>
+                <strong>Guests:</strong> {guests.map((g) => g.name).join(", ")}
+              </li>
+              <li>
+                <strong>Kit sent to:</strong> {email}
+              </li>
+            </ul>
+            <p className="mt-4 text-sm text-muted">
+              You&apos;ll get a printable PDF kit by email, usually within 10 minutes. It&apos;s written just for your group, so please check the
+              names and details above.
+            </p>
+            <label className="mt-4 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+              <span>
+                I agree to the{" "}
+                <a href="/terms" target="_blank" className="underline">
+                  terms of sale
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" className="underline">
+                  privacy policy
+                </a>
+                , and I have my guests&apos; OK to use their photos and details in the game.
+              </span>
+            </label>
+          </div>
+        </section>
+      )}
+
+      {error && <p className="mt-6 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+
+      <div className="mt-8 flex justify-between">
+        {step > 0 ? (
+          <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>
+            Back
+          </button>
+        ) : (
+          <span />
+        )}
+        {step < STEPS.length - 1 ? (
+          <button type="button" className="btn" onClick={next}>
+            Next
+          </button>
+        ) : (
+          <button type="button" className="btn" onClick={submit} disabled={busy}>
+            {busy ? "Sending you to payment..." : `Pay NZ$${price}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

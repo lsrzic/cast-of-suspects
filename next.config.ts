@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -12,6 +11,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The PDF renderer reads these fonts from disk at runtime.
+  outputFileTracingIncludes: {
+    "/api/**": ["./public/fonts/**"],
+  },
+  serverExternalPackages: ["@react-pdf/renderer"],
 };
 
 export default nextConfig;

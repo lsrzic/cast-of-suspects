@@ -1,0 +1,312 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import type {
+  CharacterContent,
+  Casting,
+  Customisation,
+  Engine,
+  GuestInput,
+  ReviewResult,
+  SharedContent,
+} from "./types";
+
+export const MODEL = "claude-opus-5-5";
+
+// ---------- Schemas (mirror types.ts) ----------
+
+const SharedSchema = z.object({
+  names: z.array(z.object({ guest_id: z.string(), character_name: z.string() })),
+  shared: z.object({
+    title_line: z.string(),
+    opening_scene: z.string(),
+    round_scenes: z.array(z.object({ round: z.number(), scene: z.string() })),
+    vote_intros: z.array(z.object({ after_round: z.number(), intro: z.string() })),
+    newspaper: z.object({
+      masthead: z.string(),
+      headline: z.string(),
+      lead_story: z.string(),
+      gossip_items: z.array(z.string()),
+      weather: z.string(),
+    }),
+    killer_confession: z.string(),
+    detective_intro: z.string(),
+    closing_scene: z.string(),
+  }),
+});
+
+const CharacterSchema = z.object({
+  tagline: z.string(),
+  intro: z.string(),
+  relationship_to_victim: z.string(),
+  costume_tip: z.string(),
+  rounds: z.array(
+    z.object({ round: z.number(), reveal: z.array(z.string()), hide: z.array(z.string()), ask: z.array(z.string()) }),
+  ),
+  in_joke_moment: z.string(),
+  invitation_teaser: z.string(),
+  extras: z.array(z.object({ key: z.string(), value: z.string() })),
+});
+
+const ReviewSchema = z.object({
+  pass: z.boolean(),
+  problems: z.array(z.object({ where: z.string(), problem: z.string() })),
+});
+
+// ---------- Prompts ----------
+
+const SYSTEM = `You write personalised murder mystery party kits for a New Zealand business.
+Each kit is built on a fixed "story engine": a plot whose facts, times, clues and killer are already decided and proven solvable.
+Your job is to bring it to life for one specific group of real people, using the details their host gave about each guest.
+
+How to write:
+- Warm, funny and affectionate. Guests should laugh at their own character, never feel mocked.
+- Write in New Zealand English (colour, organise, jandals, bach). Keep sentences short and easy to read aloud at a party.
+- Characters are heightened, playful versions of the real guests: weave in their job, hobby, habit and in-joke.
+- Use each guest's pronouns exactly as given.
+
+Rules you must never break:
+- Never change any fixed fact, time, location, or who the killer is.
+- Never add a new clue, alibi, motive, or suspicious behaviour that isn't in the engine. Flavour only.
+- Nothing about anyone's weight, looks, health, real money troubles, religion, politics, or relationships the host didn't mention. If an in-joke seems hurtful, soften it or leave it out.
+- No gore. No real poisons or drugs named. No sexual content.
+- Only the killer's own booklet may say they are the killer. Everyone else's booklet must keep the secret.`;
+
+function guestLine(g: GuestInput, role: string) {
+  return {
+    guest_id: g.id,
+    real_name: g.name,
+    pronouns: g.pronouns,
+    age_band: g.age_band,
+    job: g.job,
+    hobby: g.hobby,
+    habit: g.habit,
+    in_joke: g.in_joke,
+    role,
+  };
+}
+
+function engineBrief(e: Engine) {
+  return {
+    title: e.title_template,
+    setting: e.setting,
+    victim: e.victim,
+    host_intro: e.host_intro,
+    timeline: e.timeline,
+    core_roles: e.core_roles.map((r) => ({
+      id: r.id,
+      title: r.title,
+      summary: r.summary,
+      fixed_facts: r.fixed_facts,
+      secret: r.secret,
+      reveals: r.reveals,
+      slot_rules: r.slot_rules,
+      killer_guidance: r.killer_guidance,
+    })),
+    optional_roles: e.optional_roles,
+    evidence_titles: e.evidence.map((x) => ({ id: x.id, round: x.round, title: x.title })),
+    votes: e.votes.map((v) => ({ after_round: v.after_round, question: v.question, options: v.options.map((o) => o.label) })),
+    solution: e.solution,
+    content_rules: e.content_rules,
+  };
+}
+
+function customBrief(c: Customisation) {
+  return {
+    tone: c.tone,
+    dress_code: c.dress_code,
+    family_pet: c.pet || null,
+    dinner_menu: c.dinner_menu || null,
+    host_plays_detective: c.host_plays_detective,
+    extra_family_details: c.extra_family_details || null,
+  };
+}
+
+const TONE: Record<Customisation["tone"], string> = {
+  cosy: "Cosy and silly: lots of jokes, gentle drama.",
+  classic: "Classic whodunnit: witty and a little dramatic.",
+  spooky: "Spooky atmosphere: candlelight, creaking boards, storms. Still not gory.",
+};
+
+// ---------- Client ----------
+
+let client: Anthropic | null = null;
+function anthropic() {
+  if (!client) client = new Anthropic({ maxRetries: 3, timeout: 5 * 60 * 1000 });
+  return client;
+}
+
+async function ask<T extends z.ZodType>(schema: T, user: string, maxTokens = 16000): Promise<z.infer<T>> {
+  const res = await anthropic().beta.messages.parse({
+    model: MODEL,
+    max_tokens: maxTokens,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
+    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: user }],
+  });
+  if (res.stop_reason === "refusal") throw new Error("The AI declined to write this part of the kit.");
+  if (res.stop_reason === "max_tokens") throw new Error("The AI ran out of room writing this part of the kit.");
+  if (!res.parsed_output) throw new Error("The AI's answer couldn't be read.");
+  return res.parsed_output as z.infer<T>;
+}
+
+export function writerMode(): "claude" | "mock" {
+  if (process.env.WRITER === "mock") return "mock";
+  return process.env.ANTHROPIC_API_KEY ? "claude" : "mock";
+}
+
+// ---------- Public API ----------
+
+export async function writeShared(
+  e: Engine,
+  c: Customisation,
+  guests: GuestInput[],
+  casting: Casting,
+  feedback?: string,
+): Promise<{ names: { guest_id: string; character_name: string }[]; shared: SharedContent }> {
+  if (writerMode() === "mock") return mockShared(e, guests);
+  const roleOf = (g: GuestInput) => casting.assignments[g.id];
+  return ask(
+    SharedSchema,
+    `Write the shared parts of this kit.
+
+<engine>${JSON.stringify(engineBrief(e))}</engine>
+<customisation>${JSON.stringify(customBrief(c))}</customisation>
+<tone>${TONE[c.tone]}</tone>
+<guests>${JSON.stringify(guests.map((g) => guestLine(g, roleOf(g))))}</guests>
+
+Produce:
+- names: one character name per guest. Keep the guest's real first name and add an invented surname or nickname that suits them and their role.
+- shared.title_line: one fun line under the title.
+- shared.opening_scene: the host's read-aloud opening, 150 to 220 words, based on host_intro. Mention the pet and dinner menu if given.
+- shared.round_scenes: one read-aloud scene of 80 to 140 words for each round (${[...new Set(e.evidence.map((x) => x.round))].join(", ")}), setting up what happens in that round without revealing the solution.
+- shared.vote_intros: for each vote, 40 to 70 words the host reads before the group votes.
+- shared.newspaper: a local newspaper front page about the death. Masthead named after the area. Lead story 120 to 180 words mentioning several guests by character name. 4 to 6 short gossip items using guests' in-jokes and hobbies (affectionate, no clues). A one-line weather report.
+- shared.killer_confession: the killer's dramatic confession speech, 120 to 180 words, matching the solution.
+- shared.detective_intro: ${c.host_plays_detective ? "the host's introduction as the investigating detective, 60 to 100 words" : "a short note that the host is the narrator, 30 to 60 words"}.
+- shared.closing_scene: 60 to 100 words to wrap up after the reveal.
+${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
+  );
+}
+
+export async function writeCharacter(
+  e: Engine,
+  c: Customisation,
+  guest: GuestInput,
+  roleId: string,
+  characterName: string,
+  allNames: { guest_id: string; character_name: string; role: string }[],
+  feedback?: string,
+): Promise<CharacterContent> {
+  const core = e.core_roles.find((r) => r.id === roleId);
+  const optional = e.optional_roles.find((r) => r.id === roleId);
+  if (writerMode() === "mock") return mockCharacter(e, guest, roleId, characterName);
+  const rounds = [...new Set(e.evidence.map((x) => x.round))];
+  const out = await ask(
+    CharacterSchema,
+    `Write the character booklet for one guest.
+
+<engine>${JSON.stringify(engineBrief(e))}</engine>
+<customisation>${JSON.stringify(customBrief(c))}</customisation>
+<tone>${TONE[c.tone]}</tone>
+<everyone>${JSON.stringify(allNames)}</everyone>
+<this_guest>${JSON.stringify({ ...guestLine(guest, roleId), character_name: characterName })}</this_guest>
+<role>${JSON.stringify(core ?? optional)}</role>
+
+Produce, speaking to the guest as "you":
+- tagline: one funny line under their character name.
+- intro: 120 to 180 words: who they are, how they know ${e.victim.short}, built from their real job, hobby and habit plus the role's fixed facts.
+- relationship_to_victim: one sentence.
+- costume_tip: one sentence that fits the dress code "${c.dress_code}" and their character.
+- rounds: one entry for each round (${rounds.join(", ")}). reveal: what they must share this round (from the role's reveals). hide: what they must keep secret this round. ask: two questions to ask other named characters. ${core ? "" : "For this extra role, reveal their witness statement in the round its evidence appears, and their harmless secret in the last round."}
+- in_joke_moment: one line or small action using their in-joke, for them to perform.
+- invitation_teaser: 30 to 50 words for their invitation, hinting at their character without spoilers.
+- extras: values for any slot_rules on the role (key = slot name), otherwise an empty list.
+${core?.is_killer ? "This guest IS the killer. Tell them clearly, explain what they did and why, and give them tips to stay hidden." : "This guest is NOT the killer and must not be told who is."}
+${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
+    8000,
+  );
+  return { ...out, guest_id: guest.id, role_id: roleId, character_name: characterName };
+}
+
+export async function reviewKit(
+  e: Engine,
+  guests: GuestInput[],
+  shared: SharedContent,
+  characters: CharacterContent[],
+): Promise<ReviewResult> {
+  if (writerMode() === "mock") return { pass: true, problems: [] };
+  return ask(
+    ReviewSchema,
+    `You are the quality checker for a finished kit. Read it against the engine and decide if it can be sent to the customer.
+
+<engine>${JSON.stringify(engineBrief(e))}</engine>
+<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns, in_joke: g.in_joke })))}</guests>
+<shared>${JSON.stringify(shared)}</shared>
+<characters>${JSON.stringify(characters)}</characters>
+
+Fail the kit (pass = false) and list each problem if any of these are true:
+1. A fixed fact, time, location or the killer has been changed or contradicted.
+2. A new clue, alibi, motive or suspicious behaviour has been added that could point to a different killer, or make the solution unclear.
+3. Any booklet other than the killer's reveals who the killer is.
+4. Anything is mean, hurtful, sexual, gory, or about weight, looks, health, real money troubles, religion or politics.
+5. A guest's pronouns are wrong.
+6. A guest is missing, or two guests share a character name.
+Minor style issues are not failures. In "where", name the guest_id or the shared field.`,
+    4000,
+  );
+}
+
+// ---------- Mock writer (for tests without an API key) ----------
+
+function mockShared(e: Engine, guests: GuestInput[]) {
+  const surnames = ["Brightwater", "McSnoop", "Featherstone", "Pōhutukawa-Jones", "Quill", "Ashgrove", "Kettle", "Marlow", "Fennick", "Holloway", "Tussock", "Wainui", "Larkspur", "Crumble", "Moffat", "Tui"];
+  const names = guests.map((g, i) => ({ guest_id: g.id, character_name: `${g.name.split(" ")[0]} ${surnames[i % surnames.length]}` }));
+  const rounds = [...new Set(e.evidence.map((x) => x.round))];
+  return {
+    names,
+    shared: {
+      title_line: "A night nobody will forget (especially the victim).",
+      opening_scene: e.host_intro,
+      round_scenes: rounds.map((r) => ({ round: r, scene: `Round ${r} begins. Everyone eyes each other suspiciously.` })),
+      vote_intros: e.votes.map((v) => ({ after_round: v.after_round, intro: `Time to decide. ${v.question}` })),
+      newspaper: {
+        masthead: "The Local Gazette",
+        headline: `Tragedy as ${e.victim.short} found dead`,
+        lead_story: `Police are investigating after ${e.victim.name} was found dead. ${names.slice(0, 3).map((n) => n.character_name).join(", ")} were among the guests.`,
+        gossip_items: names.slice(0, 4).map((n) => `${n.character_name} was spotted looking shifty near the snacks.`),
+        weather: "Stormy, with a chance of accusations.",
+      },
+      killer_confession: `Yes, it was me. ${e.solution.motive}`,
+      detective_intro: "I'm the detective, and nobody leaves until I say so.",
+      closing_scene: "And so the truth came out. Pudding, anyone?",
+    } satisfies SharedContent,
+  };
+}
+
+function mockCharacter(e: Engine, g: GuestInput, roleId: string, characterName: string): CharacterContent {
+  const core = e.core_roles.find((r) => r.id === roleId);
+  const optional = e.optional_roles.find((r) => r.id === roleId);
+  const rounds = [...new Set(e.evidence.map((x) => x.round))];
+  const extras = Object.keys(core?.slot_rules ?? {}).map((k) => ({ key: k, value: `${characterName.split(" ")[1] ?? "Mystery"} Holdings` }));
+  return {
+    guest_id: g.id,
+    role_id: roleId,
+    character_name: characterName,
+    tagline: `${g.job} by day, suspect by night.`,
+    intro: `You are ${characterName}, ${core?.title ?? optional?.title}. ${core?.summary ?? ""} Everyone knows you for ${g.hobby} and the way you ${g.habit}.`,
+    relationship_to_victim: core?.summary ?? `An extra guest at the party.`,
+    costume_tip: `Dress code: ${e.default_dress_code}.`,
+    rounds: rounds.map((r) => ({
+      round: r,
+      reveal: core?.reveals[String(r)] ?? (r === 1 ? [optional!.witness] : []),
+      hide: r < rounds.length ? [core?.secret ?? optional!.secret] : [],
+      ask: ["Where were you when the lights went out?", "Who had the most to gain?"],
+    })),
+    in_joke_moment: g.in_joke ? `At some point, bring up "${g.in_joke}".` : "",
+    invitation_teaser: `${characterName} has a secret. Come and find out what it is.`,
+    extras,
+  };
+}

@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cast of Suspects
 
-## Getting Started
+Personalised murder mystery party kits. Customers pick a story, describe their guests, pay, and get a printable kit written around their real guests within minutes.
 
-First, run the development server:
+## How it works
+
+1. **Order form** (`/stories/[id]/create`): guests (names, photos, job, hobby, habit, in-joke, who can't be the killer), customisation (venue, victim, pet, dinner, dress code, tone, chosen killer) and party details.
+2. **Payment**: Stripe Checkout in NZ dollars (`src/lib/payments.ts`). Stripe calls `/api/stripe/webhook` when paid.
+3. **Casting** (`src/lib/casting.ts`): assigns every guest a role, respecting the chosen killer, protected guests, teens and real couples.
+4. **Writing** (`src/lib/writer.ts`): Claude writes the shared scenes and newspaper, then each guest's character, on top of a fixed story engine. Evidence text is filled from the engine, never written by AI, so the clue trail can't break.
+5. **Checking** (`src/lib/pipeline.ts`): code checks (every guest present, unique names, secrets kept, no broken names) then an AI review against the story rules. Failing parts are rewritten once; a second failure goes to a person (`needs_review` + admin email).
+6. **PDFs** (`src/lib/pdf/`): host guide, invitations, character booklets, evidence pack with vote envelopes, accusation slips and name tags, newspaper, and a zip of each guest's own files.
+7. **Delivery**: email with a private download link (`/kit/[orderId]?t=...`).
+8. **Cron** (`/api/cron/process`, every 10 minutes): retries unfinished kits, sends the day-before reminder and the day-after review request, and deletes photos and guest details 30 days after the party.
+
+Stories live in `engines/*.json`. Each is a fixed plot with six core roles, up to ten optional roles, evidence per round, two group votes, and a solution. `npm run check:engines` proves each story has exactly one possible killer at every guest count from 6 to 16.
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev                # http://localhost:3000
+npm run check:engines      # logic check on every story
+npm run test:order -- death-at-pukeko-bay 8   # build a full kit without payment
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no keys set, the app runs in development mode: no payment step, a stand-in writer instead of Claude, orders and files in `.data/`, and emails saved to `.data/outbox/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setting up for real
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+See `.env.example` for every setting. In short:
 
-## Learn More
+1. **Supabase**: create a project, run `supabase/schema.sql` in the SQL editor, copy the URL and service role key.
+2. **Anthropic**: create an API key and set a monthly spend limit.
+3. **Stripe**: add test keys, then create a webhook to `https://YOUR-SITE/api/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`. Copy its signing secret.
+4. **Resend**: verify your domain and create an API key.
+5. **Vercel**: import the GitHub repository, add the environment variables, deploy. The cron in `vercel.json` runs automatically on the Pro plan.
+6. Place a real test order with a Stripe test card (4242 4242 4242 4242), check the kit, then switch Stripe to live keys.
 
-To learn more about Next.js, take a look at the following resources:
+Admin page: `/admin?key=ADMIN_KEY` lists orders and lets you rebuild a kit, resend the email or mark a refund.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Adding a story
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Copy an engine in `engines/`, change the plot, add it to `src/lib/engines.ts`, and run `npm run check:engines`. Play-test it with real people before selling it.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Fonts are PT Sans, PT Serif and Abril Fatface (SIL Open Font License).
