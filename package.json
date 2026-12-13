@@ -9,7 +9,9 @@
     "lint": "eslint",
     "check:engines": "tsx scripts/check-engines.ts",
     "test:order": "tsx scripts/test-order.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "build:sample": "tsx scripts/build-sample.tsx"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

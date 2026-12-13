@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   // The PDF renderer reads these fonts from disk at runtime.
   outputFileTracingIncludes: {
     "/api/**": ["./public/fonts/**"],
+    "/opengraph-image": ["./src/fonts/**"],
   },
   serverExternalPackages: ["@react-pdf/renderer"],
 };

@@ -46,6 +46,11 @@ export default function Home() {
                 How it works
               </Link>
             </div>
+            <p className="mt-4 text-sm">
+              <a href="/sample/sample-kit.pdf" target="_blank" className="font-bold text-gold underline underline-offset-4 hover:text-paper">
+                Download a free sample kit (PDF)
+              </a>
+            </p>
             <p className="mt-6 text-sm text-paper/70">From NZ$79 for up to 10 guests · NZ$99 for 11 to 16</p>
           </div>
           <div className="relative mx-auto w-full max-w-sm">
@@ -80,7 +85,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-5">
           <h2 className="font-display text-4xl text-plum">Choose your story</h2>
           <p className="mt-2 text-muted">Original mysteries, each set somewhere a Kiwi crowd will recognise.</p>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {ENGINES.map((e) => (
               <Link
                 key={e.id}

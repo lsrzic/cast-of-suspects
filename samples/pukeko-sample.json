@@ -1,0 +1,50 @@
+{
+  "story_id": "death-at-pukeko-bay",
+  "show_guest": "g1",
+  "guests": [
+    { "id": "g1", "name": "Sue", "pronouns": "she/her", "age_band": "older", "job": "retired primary teacher", "hobby": "growing prize roses", "habit": "corrects everyone's grammar", "in_joke": "the great pavlova collapse of 2019", "protected_from_killer": false, "prefers_small_role": false },
+    { "id": "g2", "name": "Mike", "pronouns": "he/him", "age_band": "older", "job": "builder", "hobby": "fishing off the wharf", "habit": "says 'she'll be right' about everything", "in_joke": "reversed the boat trailer into the lake", "protected_from_killer": false, "prefers_small_role": false },
+    { "id": "g3", "name": "Aroha", "pronouns": "she/her", "age_band": "adult", "job": "nurse", "hobby": "netball", "habit": "always twenty minutes early", "in_joke": "her karaoke 'Slice of Heaven'", "protected_from_killer": false, "prefers_small_role": false },
+    { "id": "g4", "name": "Tom", "pronouns": "he/him", "age_band": "adult", "job": "accountant", "hobby": "craft beer", "habit": "has a spreadsheet for everything", "in_joke": "the Secret Santa spreadsheet", "protected_from_killer": false, "prefers_small_role": false },
+    { "id": "g5", "name": "Priya", "pronouns": "she/her", "age_band": "adult", "job": "vet", "hobby": "trail running", "habit": "brings snacks for everyone", "in_joke": "rescued a goat at a wedding", "protected_from_killer": false, "prefers_small_role": false },
+    { "id": "g6", "name": "Jordan", "pronouns": "they/them", "age_band": "adult", "job": "graphic designer", "hobby": "thrift shopping", "habit": "rates every meal out of ten", "in_joke": "the 'vintage' jacket that was Nana's", "protected_from_killer": false, "prefers_small_role": false }
+  ],
+  "assignments": { "g1": "neighbour", "g2": "old_mate", "g3": "heir", "g4": "partner", "g5": "newcomer", "g6": "ex" },
+  "names": { "g1": "Sue Brightwater", "g2": "Mike \"Hooks\" McAllister", "g3": "Aroha Kerr", "g4": "Tom Ledger", "g5": "Priya Swift", "g6": "Jordan Vale" },
+  "extras": { "g2": [{ "key": "business_name", "value": "Hooks McAllister Builders Ltd" }] },
+  "shared": {
+    "title_line": "Six suspects. One storm. Absolutely no pavlova left.",
+    "opening_scene": "",
+    "round_scenes": [],
+    "vote_intros": [],
+    "newspaper": {
+      "masthead": "The Pūkeko Bay Gazette",
+      "headline": "Storm, Blackout, Body: Bach Owner Found Dead in Boatshed",
+      "lead_story": "Pūkeko Bay is in shock after local charter-boat owner Desmond \"Des\" Kerr, 64, was found dead in the boatshed at Kerr's End on Saturday night. Police say the power was cut at 8:15 pm during the storm and restored at 8:40. Mr Kerr was found at 9:00 pm by houseguest Priya Swift, who had gone to fetch him for dessert. Guests at the bach included his niece Aroha Kerr, business partner Tom Ledger, former partner Jordan Vale, lifelong friend Mike \"Hooks\" McAllister and next-door neighbour Sue Brightwater, whose long-running feud with Mr Kerr over a pōhutukawa is well known to readers of our letters page. The road out remains flooded. Police have asked all guests to stay put, and to stop eating the evidence.",
+    "gossip_items": [
+      "Prize rose grower Sue Brightwater has written to the Gazette for the 40th time to point out that our headline last week should have said \"fewer\", not \"less\". We regret the error.",
+      "Accountant Tom Ledger was seen building a spreadsheet to decide who brings what to the bach. Column F is titled \"Pavlova risk\".",
+      "Netball star Aroha Kerr arrived at the bach a full twenty minutes before anyone else, again. Locals report she then sang \"Slice of Heaven\" to the empty deck.",
+      "Designer Jordan Vale rated Saturday's dinner a 6 out of 10, \"mainly for ambience\".",
+      "Vet Priya Swift is said to have brought enough snacks to feed the whole bay, and possibly a goat."
+    ],
+    "weather": "Stormy, with scattered accusations"
+    },
+    "killer_confession": "",
+    "detective_intro": "",
+    "closing_scene": ""
+  },
+  "character": {
+    "tagline": "Prize rose grower. Grammar police. Suspect.",
+    "intro": "You are Sue Brightwater, owner of the bach next door to Kerr's End and holder of the Pūkeko Bay Garden Club's Best Rose title six years running. You taught half the bay to read, and you still can't stop correcting them. For twenty years you've watched Des's pōhutukawa creep across the boundary and swallow your view of the water, and for twenty years Des has laughed it off. Last week he said he'd \"sort the tree out once and for all\", and you told him, in front of the whole jetty, that if he touched a single branch you'd \"sort him out\". Everyone heard. Everyone remembers. And everyone knows you own a chainsaw.",
+    "relationship_to_victim": "His next-door neighbour of twenty years, and his loudest critic.",
+    "costume_tip": "Gardening gloves, a sun hat, a rain jacket over your best cardigan, and a red pen in your pocket at all times.",
+    "rounds": [
+      { "round": 1, "reveal": ["Your feud with Des over the pōhutukawa: everyone knows about it anyway.", "You've never been inside the garage at Kerr's End, and you don't know where the switchboard is."], "hide": ["Where you really were when the lights went out."], "ask": ["Aroha, what were you and Des shouting about at dinner?", "Hooks, you knew Des better than anyone. Who would want to hurt him?"] },
+      { "round": 2, "reveal": ["If asked, say you were home alone during the blackout, \"doing a crossword by candlelight\"."], "hide": ["You were on your own deck with Jordan, and you're secretly seeing each other."], "ask": ["Tom, why are your boots covered in sand?", "Hooks, did you find the torch?"] },
+      { "round": 3, "reveal": ["When the camera footage is shown, admit you and Jordan were together on your deck from 8:18 to 8:44."], "hide": [], "ask": ["Who had the most to lose if Des went to the police?", "Who knew exactly where that switchboard was?"] }
+    ],
+    "in_joke_moment": "When anyone mentions dessert, say darkly, \"We don't talk about the pavlova of 2019.\"",
+    "invitation_teaser": "A storm is coming to Pūkeko Bay, and so is the neighbour from next door. She has a chainsaw, a grudge and a very good red pen. Come as Sue Brightwater, and try not to correct the detective's grammar."
+  }
+}

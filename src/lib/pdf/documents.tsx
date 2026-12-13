@@ -43,9 +43,16 @@ function Footer({ v }: { v: KitView }) {
 function Photo({ v, guestId, size }: { v: KitView; guestId: string; size: number }) {
   const data = v.photos[guestId];
   if (!data) {
+    const g = v.guests.find((x) => x.id === guestId);
+    const initials = (g?.name ?? "?")
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
     return (
-      <View style={{ width: size, height: size, backgroundColor: C.line, borderRadius: 4, justifyContent: "center", alignItems: "center" }}>
-        <Text style={{ fontFamily: "Display", fontSize: size / 3, color: C.paper }}>?</Text>
+      <View style={{ width: size, height: size, backgroundColor: C.plum, borderRadius: 4, justifyContent: "center", alignItems: "center" }}>
+        <Text style={{ fontFamily: "Display", fontSize: size / 2.6, color: C.gold }}>{initials}</Text>
       </View>
     );
   }
@@ -185,7 +192,7 @@ export function HostGuide({ v }: { v: KitView }) {
 // Character booklets
 // ------------------------------------------------------------------
 
-function BookletPages({ v, ch }: { v: KitView; ch: CharacterContent }) {
+export function BookletPages({ v, ch }: { v: KitView; ch: CharacterContent }) {
   const g = v.guests.find((x) => x.id === ch.guest_id)!;
   const isKiller = ch.role_id === v.engine.killer_role;
   return (
@@ -266,7 +273,7 @@ export function Booklets({ v, only }: { v: KitView; only?: string }) {
 // Invitations
 // ------------------------------------------------------------------
 
-function InvitationPage({ v, ch }: { v: KitView; ch: CharacterContent }) {
+export function InvitationPage({ v, ch }: { v: KitView; ch: CharacterContent }) {
   const g = v.guests.find((x) => x.id === ch.guest_id)!;
   return (
     <Page size="A5" style={[s.page, { backgroundColor: C.plum, color: C.paper, textAlign: "center", padding: 30 }]}>
@@ -393,10 +400,17 @@ export function EvidencePack({ v }: { v: KitView }) {
 // ------------------------------------------------------------------
 
 export function Newspaper({ v }: { v: KitView }) {
+  return (
+    <Document title={`${v.title}: ${v.shared.newspaper.masthead}`}>
+      <NewspaperPage v={v} />
+    </Document>
+  );
+}
+
+export function NewspaperPage({ v }: { v: KitView }) {
   const n = v.shared.newspaper;
   const featured = v.characters.filter((ch) => v.engine.core_roles.some((r) => r.id === ch.role_id)).slice(0, 6);
   return (
-    <Document title={`${v.title}: ${n.masthead}`}>
       <Page size="A4" style={[s.page, { backgroundColor: "#f4efe3", fontFamily: "Serif" }]}>
         <Text style={{ fontFamily: "Display", fontSize: 38, textAlign: "center", color: C.ink, lineHeight: 1.25 }}>{n.masthead}</Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between", borderTopWidth: 2, borderBottomWidth: 1, borderColor: C.ink, paddingVertical: 2, marginBottom: 10, fontSize: 9 }}>
@@ -428,6 +442,5 @@ export function Newspaper({ v }: { v: KitView }) {
           </View>
         </View>
       </Page>
-    </Document>
   );
 }

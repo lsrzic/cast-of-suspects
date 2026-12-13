@@ -2,8 +2,9 @@ import type { CharacterContent, Customisation, Engine } from "./types";
 import pukeko from "../../engines/death-at-pukeko-bay.json";
 import vineyard from "../../engines/till-death-at-the-vineyard.json";
 import skiLodge from "../../engines/snowed-in-at-the-lodge.json";
+import christmas from "../../engines/silent-night-in-the-backyard.json";
 
-export const ENGINES: Engine[] = [pukeko, vineyard, skiLodge] as unknown as Engine[];
+export const ENGINES: Engine[] = [christmas, pukeko, vineyard, skiLodge] as unknown as Engine[];
 
 export function getEngine(id: string): Engine | undefined {
   return ENGINES.find((e) => e.id === id);

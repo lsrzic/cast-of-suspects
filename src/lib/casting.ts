@@ -24,7 +24,7 @@ const ROMANCE_PAIR: Record<string, [string, string]> = {
   "death-at-pukeko-bay": ["ex", "neighbour"],
   "till-death-at-the-vineyard": ["spouse", "rival"],
 };
-const ADULT_ONLY_ROLES = new Set(["spouse", "ex", "neighbour"]);
+const ADULT_ONLY_ROLES = new Set(["spouse", "ex", "neighbour", "fiance"]);
 const YOUNGER_ROLES = new Set(["child", "heir", "newcomer"]);
 
 export class CastingError extends Error {}

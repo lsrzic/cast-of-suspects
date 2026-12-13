@@ -261,7 +261,7 @@ Minor style issues are not failures. In "where", name the guest_id or the shared
 
 // ---------- Mock writer (for tests without an API key) ----------
 
-function mockShared(e: Engine, guests: GuestInput[]) {
+export function mockShared(e: Engine, guests: GuestInput[]) {
   const surnames = ["Brightwater", "McSnoop", "Featherstone", "Pōhutukawa-Jones", "Quill", "Ashgrove", "Kettle", "Marlow", "Fennick", "Holloway", "Tussock", "Wainui", "Larkspur", "Crumble", "Moffat", "Tui"];
   const names = guests.map((g, i) => ({ guest_id: g.id, character_name: `${g.name.split(" ")[0]} ${surnames[i % surnames.length]}` }));
   const rounds = [...new Set(e.evidence.map((x) => x.round))];
@@ -286,7 +286,7 @@ function mockShared(e: Engine, guests: GuestInput[]) {
   };
 }
 
-function mockCharacter(e: Engine, g: GuestInput, roleId: string, characterName: string): CharacterContent {
+export function mockCharacter(e: Engine, g: GuestInput, roleId: string, characterName: string): CharacterContent {
   const core = e.core_roles.find((r) => r.id === roleId);
   const optional = e.optional_roles.find((r) => r.id === roleId);
   const rounds = [...new Set(e.evidence.map((x) => x.round))];

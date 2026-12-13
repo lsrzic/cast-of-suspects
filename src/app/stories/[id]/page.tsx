@@ -10,7 +10,7 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/stories/[id]">): Promise<Metadata> {
   const { id } = await props.params;
   const e = getEngine(id);
-  return e ? { title: e.title, description: e.tagline } : {};
+  return e ? { title: e.title, description: `${e.tagline} ${e.blurb}`.slice(0, 300) } : {};
 }
 
 const INCLUDED = [
@@ -43,6 +43,9 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
         <Link href={`/stories/${e.id}/create`} className="btn">
           Personalise this story
         </Link>
+        <a href="/sample/sample-kit.pdf" target="_blank" className="inline-flex items-center rounded-md border border-plum px-5 py-3 font-bold text-plum transition hover:bg-plum hover:text-paper">
+          See a free sample
+        </a>
         <span className="self-center text-sm text-muted">NZ$79 for up to 10 guests · NZ$99 for 11 to 16</span>
       </div>
 

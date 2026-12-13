@@ -1,0 +1,203 @@
+{
+  "id": "silent-night-in-the-backyard",
+  "version": 1,
+  "title": "A Very Kiwi Christmas Murder",
+  "title_template": "Christmas at {venue.name}: A Very Kiwi Murder",
+  "tagline": "Backyard cricket. A pavlova. An uncle on the garage roof who never comes down for presents.",
+  "blurb": "It's Christmas Day at the family house, and everyone's out the back for cricket. Uncle Clive has snuck up onto the garage roof to fix the Santa sleigh decoration as a surprise. When the six is hit, nobody hears the ladder go. A sunny, silly Christmas whodunnit for the whole extended family.",
+  "players": { "min": 6, "max": 16 },
+  "age_rating": "16+",
+  "duration_minutes": [120, 150],
+  "tone": "Sunny, silly, festive, not gory",
+  "default_dress_code": "Kiwi Christmas: Santa hats, jandals, tinsel and your loudest Christmas shirt",
+  "scene": "garage roof",
+  "setting": {
+    "place": "{venue.name}, the family house in {area.name} (fictional), on Christmas Day",
+    "occasion": "Christmas Day lunch and backyard cricket",
+    "locations": ["kitchen", "backyard cricket pitch", "garage roof", "side passage", "spare room", "garden bed", "the dairy down the road", "lounge with the tree"]
+  },
+  "victim": {
+    "name": "{victim.name}",
+    "short": "{victim.short}",
+    "age": 67,
+    "played_by_guest": false,
+    "defaults": { "name": "Uncle Clive Pemberton", "short": "Clive", "pronoun": "he" },
+    "description": "Everyone's uncle, the family's self-appointed Santa, and a man with opinions about how to carve ham. Recently, and surprisingly, engaged.",
+    "time_of_death": "15:42",
+    "cause": "A fall from the garage roof after someone moved the ladder"
+  },
+  "killer_role": "fiance",
+  "timeline": [
+    { "time": "14:00", "event": "Lunch. {victim.short} taps a glass and says there'll be 'a big announcement before pudding'." },
+    { "time": "15:20", "event": "{victim.short} messages a private chat (The Host, The Golden Child and The Fiancé): 'Sneaking up on the garage roof to fix the sleigh for the kids. Don't tell anyone!'" },
+    { "time": "15:30", "event": "The Fiancé says they have a headache and goes for a lie-down in the spare room." },
+    { "time": "15:30", "event": "The Host starts a family video call from the kitchen to the relatives overseas (recorded, 3:30 to 3:50 pm)." },
+    { "time": "15:35", "event": "Backyard cricket gets serious. The Golden Child bats, The In-Law bowls, The Organiser umpires (video, 3:35 to 3:50 pm)." },
+    { "time": "15:36", "event": "The Black Sheep is at the dairy buying ice (CCTV 3:36 to 3:44 pm)." },
+    { "time": "15:38", "event": "The Fiancé climbs out of the spare-room window, popping out the flyscreen, and creeps down the side passage to the garage." },
+    { "time": "15:42", "event": "The Golden Child hits a six. Everyone cheers. At the same moment the Fiancé pulls the ladder away, and {victim.short} falls." },
+    { "time": "15:43", "event": "The Fiancé drops the ladder by the woodpile, leaving a glittery jandal print in the garden bed, and climbs back in the window." },
+    { "time": "16:10", "event": "One of the family goes to find {victim.short} for presents and finds {victim.him} by the garage." }
+  ],
+  "customisable": [
+    { "key": "venue_name", "label": "Name of the house or family", "default": "the Pembertons'", "help": "For example: Nana's place, the Smiths', or your street name." },
+    { "key": "area_name", "label": "Name of the town or suburb", "default": "Tūī Bay" },
+    { "key": "victim_name", "label": "Victim's full name", "default": "Uncle Clive Pemberton", "help": "The victim is a made-up character, not one of your guests." },
+    { "key": "victim_short", "label": "What everyone calls the victim", "default": "Clive" },
+    { "key": "victim_pronoun", "label": "Victim's pronouns", "default": "he", "help": "he, she or they" },
+    { "key": "dress_code", "label": "Dress code", "default": "Kiwi Christmas: Santa hats, jandals, tinsel and your loudest Christmas shirt" }
+  ],
+  "host_intro": "Meri Kirihimete, and welcome to Christmas at {venue.name} in {area.name}. The ham was carved (badly), the pavlova survived the car trip, and {victim.name}, the family's self-appointed Santa, promised 'a big announcement before pudding'. Then everyone went out the back for cricket. At 4:10 pm, someone went to fetch {victim.short} for presents and found {victim.him} at the bottom of the garage wall. {victim.short} had fallen from the roof, and the ladder was lying by the woodpile, three metres away. Ladders don't walk. Nobody is opening a single present until we know who did it.",
+  "core_roles": [
+    {
+      "id": "host",
+      "title": "The Host",
+      "summary": "It's their house, their Christmas, and their stress levels are higher than the Christmas tree.",
+      "fixed_facts": [
+        "Was in {victim.short}'s private chat and knew {victim.short} was on the garage roof.",
+        "Was in the kitchen on a recorded family video call from 3:30 to 3:50 pm.",
+        "Is furious that someone has eaten a third of the pavlova."
+      ],
+      "secret": "Bought the 'homemade' trifle from the supermarket and is terrified someone will find the packaging.",
+      "has_access": true,
+      "location_at_time_of_death": "kitchen",
+      "alibi_evidence": ["2C"],
+      "reveals": { "1": ["Admits {victim.short} told them about the roof surprise."], "2": ["Points to the video call recording."], "3": ["Confesses the trifle, if cornered."] }
+    },
+    {
+      "id": "golden",
+      "title": "The Golden Child",
+      "summary": "{victim.short}'s favourite, and everyone knows it. Wins at everything, including backyard cricket.",
+      "fixed_facts": [
+        "Was in {victim.short}'s private chat and knew about the roof.",
+        "Was batting in the backyard cricket and hit the six at 3:42 pm."
+      ],
+      "secret": "Is the one who ate a third of the pavlova.",
+      "has_access": true,
+      "location_at_time_of_death": "backyard cricket pitch",
+      "alibi_evidence": ["2B"],
+      "reveals": { "1": ["Admits knowing about the roof surprise."], "2": ["Boasts about the six."], "3": ["Confesses to the pavlova."] }
+    },
+    {
+      "id": "inlaw",
+      "title": "The In-Law",
+      "summary": "Married into the family. {victim.short} has never once got their name right.",
+      "fixed_facts": [
+        "Wasn't in {victim.short}'s private chat and thought {victim.short} was having a nap.",
+        "{victim.short} criticised their potato salad in front of everyone at lunch.",
+        "Was bowling in the backyard cricket when the six was hit."
+      ],
+      "secret": "Has been secretly planning to host next year's Christmas and take over the family traditions.",
+      "has_access": false,
+      "location_at_time_of_death": "backyard cricket pitch",
+      "alibi_evidence": ["2B"],
+      "reveals": { "1": ["The potato salad insult is public."], "2": ["Was bowling, and is still annoyed about the six."], "3": ["Admits the plan to host next Christmas."] }
+    },
+    {
+      "id": "blacksheep",
+      "title": "The Black Sheep",
+      "summary": "Home for Christmas for the first time in years. Rumour says they owe {victim.short} money.",
+      "fixed_facts": [
+        "Wasn't in {victim.short}'s private chat.",
+        "Borrowed money from {victim.short} years ago.",
+        "Walked to the dairy for ice and was there from 3:36 to 3:44 pm."
+      ],
+      "secret": "Paid {victim.short} back in full last month, but likes the mystery and hasn't told anyone.",
+      "has_access": false,
+      "location_at_time_of_death": "the dairy down the road",
+      "alibi_evidence": ["2D"],
+      "reveals": { "1": ["Acts shifty about money."], "2": ["Produces the dairy receipt."], "3": ["Admits the debt was repaid."] }
+    },
+    {
+      "id": "organiser",
+      "title": "The Organiser",
+      "summary": "Runs the family Secret Santa, the group chat and everyone's lives. {victim.short} keeps 'forgetting' the rules.",
+      "fixed_facts": [
+        "Wasn't in {victim.short}'s private chat.",
+        "{victim.short} broke the Secret Santa price limit again this year.",
+        "Was umpiring the backyard cricket when the six was hit."
+      ],
+      "secret": "Has been secretly rigging the Secret Santa draw for three years so they never get {victim.short}.",
+      "has_access": false,
+      "location_at_time_of_death": "backyard cricket pitch",
+      "alibi_evidence": ["2B"],
+      "reveals": { "1": ["Complains about the Secret Santa rules."], "2": ["Confirms who was batting and bowling."], "3": ["Admits rigging the draw."] }
+    },
+    {
+      "id": "fiance",
+      "title": "The Fiancé (the killer)",
+      "summary": "Got engaged to {victim.short} three months after meeting. Charming, glamorous, and wearing glittery jandals.",
+      "fixed_facts": [
+        "Was in {victim.short}'s private chat and knew about the roof.",
+        "Says they had a headache and were lying down in the spare room from 3:30 to 4:00 pm.",
+        "Is wearing glittery jandals; nobody else has a pair."
+      ],
+      "secret": "Isn't who they say they are. {victim.short} found an old news story about a romance scammer with their face and a different name, and was going to call off the engagement before pudding. So they climbed out of the spare-room window and moved the ladder.",
+      "is_killer": true,
+      "has_access": true,
+      "location_at_time_of_death": "garage roof",
+      "alibi_evidence": [],
+      "slot_rules": { "alias": "The different name the Fiancé used before, invented and fitting the guest" },
+      "killer_guidance": "Stick to the headache story. Point people at the Black Sheep's debt, the In-Law's grudge and the Golden Child's suspiciously convenient six. Be the most upset person in the room.",
+      "reveals": { "1": ["Tearfully describes their whirlwind romance with {victim.short}."], "2": ["Insists they were lying down with a headache."], "3": ["Denies the news story until the accusation."] }
+    }
+  ],
+  "optional_roles": [
+    { "id": "nana", "title": "The Nana", "secret": "Has been spiking the punch since 1987.", "witness": "Heard the thud from the garage at the exact moment everyone cheered the six.", "repeats_evidence": "2A" },
+    { "id": "neighbour", "title": "The Nosy Neighbour", "secret": "Has been 'borrowing' the family's wifi for six years.", "witness": "Heard a thud and a clatter at 3:42, right as the street cheered the six.", "repeats_evidence": "2A" },
+    { "id": "cousin", "title": "The Cousin from Australia", "secret": "Secretly supports the Wallabies.", "witness": "Was on the video call from the other side and saw the Host stirring gravy the whole time.", "repeats_evidence": "2C" },
+    { "id": "scorer", "title": "The Scorer", "secret": "Has been fiddling the cricket scores for years.", "witness": "Wrote down the six at 3:42 with the Golden Child batting and the In-Law bowling.", "repeats_evidence": "2B" },
+    { "id": "dairy_owner", "title": "The Dairy Owner", "secret": "Is only here for the leftover ham.", "witness": "Sold the Black Sheep two bags of ice at about 3:40.", "repeats_evidence": "2D" },
+    { "id": "elf", "title": "Santa's Little Helper", "secret": "Has already opened and rewrapped their presents.", "witness": "Made the spare-room bed with hospital corners this morning, and it hasn't been touched since.", "repeats_evidence": "2E" },
+    { "id": "gardener", "title": "The Green Thumb", "secret": "Bought the prize tomatoes from the market.", "witness": "Noticed a sparkly footprint in the freshly dug garden bed by the garage.", "repeats_evidence": "3A" },
+    { "id": "teen_genius", "title": "The Tech Whizz", "secret": "Has read everyone's group chats.", "witness": "Knows exactly who was in {victim.short}'s private chat.", "repeats_evidence": "1C" },
+    { "id": "barbecue", "title": "The Barbecue King", "secret": "Burnt the first batch of sausages and hid them in the hedge.", "witness": "Saw {victim.short} slip off towards the garage with the ladder at about 3:20.", "repeats_evidence": "1C" },
+    { "id": "baby_sitter", "title": "The Designated Driver", "secret": "Has been drinking the 'non-alcoholic' bubbles all day. It's alcoholic.", "witness": "Saw {victim.short} with an envelope at lunch, muttering 'they'll never believe it'.", "repeats_evidence": "3B" }
+  ],
+  "evidence": [
+    { "id": "1A", "round": 1, "title": "Paramedic's note", "content": "{victim.short} died after a fall from the garage roof at about 3:42 pm. The ladder was found three metres away by the woodpile. It didn't fall: it was moved.", "establishes": ["time_of_death", "method"] },
+    { "id": "1B", "round": 1, "title": "Map of {venue.name}", "content": "The house, kitchen, spare room (its window faces the side passage), lounge with the tree, backyard cricket pitch, the garage and its garden bed, and the dairy down the road.", "establishes": ["geography"] },
+    { "id": "1C", "round": 1, "title": "{victim.short}'s phone: private chat", "content": "3:20 pm, to a chat with {host.character_name}, {golden.character_name} and {fiance.character_name}: 'Sneaking up on the garage roof to fix the sleigh for the kids. Don't tell anyone!' Nobody else knew where {victim.short} was.", "establishes": ["roof_knowers"] },
+    { "id": "2A", "round": 2, "title": "Neighbour's statement", "content": "'I heard a thud and a clatter from the garage at exactly the moment the whole street cheered that six. 3:42, I looked at my watch.'", "establishes": ["killer_moment"] },
+    { "id": "2B", "round": 2, "title": "Backyard cricket video", "content": "Phone video from 3:35 to 3:50 pm. At 3:42 {golden.character_name} hits a six off {inlaw.character_name}'s bowling, and {organiser.character_name} signals it as umpire. All three are in shot the whole time.", "establishes": ["alibi:golden", "alibi:inlaw", "alibi:organiser"] },
+    { "id": "2C", "round": 2, "title": "Family video call recording", "content": "A recorded call from 3:30 to 3:50 pm: {host.character_name} in the kitchen, stirring gravy and shouting 'Merry Christmas!' at the relatives overseas.", "establishes": ["alibi:host"] },
+    { "id": "2D", "round": 2, "title": "Dairy CCTV and receipt", "content": "CCTV stills from 3:36 to 3:44 pm show {blacksheep.character_name} at the dairy counter. Receipt: two bags of ice, 3:40 pm.", "establishes": ["alibi:blacksheep"] },
+    { "id": "2E", "round": 2, "title": "The spare room", "content": "The spare-room bed is still made with perfect hospital corners. Nobody has lain on it today.", "establishes": ["fiance_lie"] },
+    { "id": "3A", "round": 3, "title": "Footprint in the garden bed", "content": "A sparkly, glittery jandal print in the soft soil right where the ladder stood. Only {fiance.character_name} is wearing glittery jandals.", "establishes": ["physical:fiance"] },
+    { "id": "3B", "round": 3, "title": "Printout in {victim.short}'s jacket", "content": "An old news story: 'Charming romance scammer wanted in Queensland.' The photo is unmistakably {fiance.character_name}, but the name is '{fiance.alias}'.", "establishes": ["motive:fiance"] },
+    { "id": "3C", "round": 3, "title": "{victim.short}'s announcement card", "content": "'Before the pudding, a big announcement: the wedding is OFF. And {fiance.first_name}, I know who you really are.'", "establishes": ["motive:fiance"] }
+  ],
+  "votes": [
+    { "after_round": 1, "question": "Where does the family look first?", "options": [
+      { "id": "A", "label": "Search the presents under the tree", "scene": "Someone starts shaking presents under the tree. 'For evidence,' they insist.", "bonus_evidence": { "title": "A suspicious present", "content": "A present from {victim.short} to {fiance.first_name}. The tag has been crossed out and rewritten: 'To whoever you really are.'" } },
+      { "id": "B", "label": "Search the Black Sheep's car", "scene": "The family descends on the Black Sheep's car.", "bonus_evidence": { "title": "The IOU", "content": "An IOU to {victim.short}, stamped 'PAID IN FULL' last month in {victim.short}'s handwriting." } }
+    ] },
+    { "after_round": 2, "question": "What does the family check next?", "options": [
+      { "id": "A", "label": "Look under the spare-room window", "scene": "The family squeezes down the side passage.", "bonus_evidence": { "title": "The flyscreen", "content": "The spare-room flyscreen has been popped out and leaned against the wall. There's a scuff on the windowsill." } },
+      { "id": "B", "label": "Investigate the pavlova", "scene": "Someone notices a third of the pavlova is missing and demands justice.", "bonus_evidence": { "title": "The pavlova", "content": "A third of the pavlova is gone, and there's cream on the Golden Child's cricket bat. Shocking, but nothing to do with the murder." } }
+    ] }
+  ],
+  "solution": {
+    "killer": "fiance",
+    "motive": "{victim.short} discovered the Fiancé was a wanted romance scammer and was going to call off the wedding and expose them before pudding.",
+    "proof": ["1A", "1C", "2A", "2B", "2C", "2D", "2E", "3A", "3B", "3C"],
+    "reasoning": [
+      "The ladder was moved at about 3:42 pm, when the six was hit (1A, 2A).",
+      "Only The Host, The Golden Child and The Fiancé knew {victim.short} was on the roof (1C).",
+      "The Host was on the video call (2C). The Golden Child, The In-Law and The Organiser were all in the cricket video (2B). The Black Sheep was at the dairy (2D).",
+      "The Fiancé's headache story is false (2E), their glittery jandal print is by the ladder (3A), and the news story and announcement card give the motive (3B, 3C)."
+    ]
+  },
+  "assignment_rules": [
+    "Fill all six core roles first, then optional roles.",
+    "Never assign the killer role to a protected guest.",
+    "Avoid giving The Fiancé to a guest whose real partner is at the party, unless the host allows it."
+  ],
+  "content_rules": [
+    "Never change a fixed fact, time, location, or the killer.",
+    "Flavour must not add any new clue, alibi, motive or suspicious behaviour.",
+    "In-jokes and habits must be affectionate: nothing about weight, looks, health, real money troubles, religion, politics, or relationships the host didn't mention.",
+    "Keep the fall light-hearted and off-stage; never describe injuries.",
+    "Use each guest's pronouns throughout."
+  ]
+}
