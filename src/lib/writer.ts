@@ -76,6 +76,8 @@ function guestLine(g: GuestInput, role: string) {
   return {
     guest_id: g.id,
     real_name: g.name,
+    preferred_character_name: g.character_name?.trim() || null,
+    character_description_notes: g.character_notes?.trim() || null,
     pronouns: g.pronouns,
     age_band: g.age_band,
     job: g.job,
@@ -178,7 +180,7 @@ export async function writeShared(
 <guests>${JSON.stringify(guests.map((g) => guestLine(g, roleOf(g))))}</guests>
 
 Produce:
-- names: one character name per guest. Keep the guest's real first name and add an invented surname or nickname that suits them and their role.
+- names: one character name per guest. If a guest has a preferred_character_name, use it verbatim; otherwise keep the guest's real first name and add an invented surname or nickname that suits them and their role.
 - shared.title_line: one fun line under the title.
 - shared.opening_scene: the host's read-aloud opening, 150 to 220 words, based on host_intro. Mention the pet and dinner menu if given.
 - shared.round_scenes: one read-aloud scene of 80 to 140 words for each round (${[...new Set(e.evidence.map((x) => x.round))].join(", ")}), setting up what happens in that round without revealing the solution.
@@ -217,7 +219,7 @@ export async function writeCharacter(
 
 Produce, speaking to the guest as "you":
 - tagline: one funny line under their character name.
-- intro: 120 to 180 words: who they are, how they know ${e.victim.short}, built from their real job, hobby and habit plus the role's fixed facts.
+- intro: 120 to 180 words: who they are, how they know ${e.victim.short}, built from their real job, hobby, habit and any character_description_notes the host supplied, plus the role's fixed facts.
 - relationship_to_victim: one sentence.
 - costume_tip: one sentence that fits the dress code "${c.dress_code}" and their character.
 - rounds: one entry for each round (${rounds.join(", ")}). reveal: what they must share this round (from the role's reveals). hide: what they must keep secret this round. ask: two questions to ask other named characters. ${core ? "" : "For this extra role, reveal their witness statement in the round its evidence appears, and their harmless secret in the last round."}
@@ -263,7 +265,10 @@ Minor style issues are not failures. In "where", name the guest_id or the shared
 
 export function mockShared(e: Engine, guests: GuestInput[]) {
   const surnames = ["Brightwater", "McSnoop", "Featherstone", "Pōhutukawa-Jones", "Quill", "Ashgrove", "Kettle", "Marlow", "Fennick", "Holloway", "Tussock", "Wainui", "Larkspur", "Crumble", "Moffat", "Tui"];
-  const names = guests.map((g, i) => ({ guest_id: g.id, character_name: `${g.name.split(" ")[0]} ${surnames[i % surnames.length]}` }));
+  const names = guests.map((g, i) => ({
+    guest_id: g.id,
+    character_name: g.character_name?.trim() || `${g.name.split(" ")[0]} ${surnames[i % surnames.length]}`,
+  }));
   const rounds = [...new Set(e.evidence.map((x) => x.round))];
   return {
     names,
@@ -291,12 +296,13 @@ export function mockCharacter(e: Engine, g: GuestInput, roleId: string, characte
   const optional = e.optional_roles.find((r) => r.id === roleId);
   const rounds = [...new Set(e.evidence.map((x) => x.round))];
   const extras = Object.keys(core?.slot_rules ?? {}).map((k) => ({ key: k, value: `${characterName.split(" ")[1] ?? "Mystery"} Holdings` }));
+  const customNote = g.character_notes?.trim() ? ` ${g.character_notes.trim()}` : "";
   return {
     guest_id: g.id,
     role_id: roleId,
     character_name: characterName,
     tagline: `${g.job} by day, suspect by night.`,
-    intro: `You are ${characterName}, ${core?.title ?? optional?.title}. ${core?.summary ?? ""} Everyone knows you for ${g.hobby} and the way you ${g.habit}.`,
+    intro: `You are ${characterName}, ${core?.title ?? optional?.title}. ${core?.summary ?? ""} Everyone knows you for ${g.hobby} and the way you ${g.habit}.${customNote}`,
     relationship_to_victim: core?.summary ?? `An extra guest at the party.`,
     costume_tip: `Dress code: ${e.default_dress_code}.`,
     rounds: rounds.map((r) => ({

@@ -27,13 +27,13 @@ export function registerFonts() {
 }
 
 export const C = {
-  ink: "#1f1a24",
-  plum: "#4a1d3f",
-  gold: "#b8892d",
-  paper: "#fbf7ef",
-  muted: "#6b6370",
-  line: "#d9cfc0",
-  red: "#8c1c13",
+  ink: "#17201c",
+  plum: "#183d31",
+  gold: "#b58222",
+  paper: "#faf6ee",
+  muted: "#56615b",
+  line: "#d7cdb9",
+  red: "#9e2a2b",
 };
 
 export const s = StyleSheet.create({
@@ -48,7 +48,7 @@ export const s = StyleSheet.create({
   readAloud: {
     fontFamily: "Serif",
     fontSize: 12,
-    backgroundColor: "#f3ead9",
+    backgroundColor: "#f0e8d7",
     borderLeftWidth: 3,
     borderLeftColor: C.gold,
     padding: 10,
@@ -60,5 +60,5 @@ export const s = StyleSheet.create({
   rule: { borderBottomWidth: 1, borderBottomColor: C.line, marginVertical: 10 },
   footer: { position: "absolute", bottom: 20, left: 40, right: 40, fontSize: 8, color: C.muted, textAlign: "center" },
   card: { borderWidth: 1, borderColor: C.line, borderRadius: 4, padding: 12, marginBottom: 10, backgroundColor: "#fff" },
-  secret: { backgroundColor: "#2a1a26", color: "#f5e9d6", padding: 10, borderRadius: 4, marginVertical: 6 },
+  secret: { backgroundColor: "#0f2921", color: "#faf6ee", padding: 10, borderRadius: 4, marginVertical: 6 },
 });

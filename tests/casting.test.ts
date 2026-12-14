@@ -5,7 +5,8 @@ import { castRoles, CastingError } from "../src/lib/casting";
 import { checkEngine } from "../src/lib/engine-check";
 import { mockShared, mockCharacter } from "../src/lib/writer";
 import { deterministicChecks } from "../src/lib/pipeline";
-import type { Engine, GuestInput } from "../src/lib/types";
+import { applyKitPersonalisation } from "../src/lib/kit-personalise";
+import type { Engine, GuestInput, Kit, Order } from "../src/lib/types";
 
 const ADULT_ONLY = new Set(["spouse", "ex", "neighbour", "fiance"]);
 
@@ -127,4 +128,78 @@ test("prices: NZ$19.99 up to 10 guests, NZ$24.99 for 11 to 16", () => {
   assert.equal(priceForGuests(10), 1999);
   assert.equal(priceForGuests(11), 2499);
   assert.equal(priceForGuests(16), 2499);
+});
+
+test("personalisation: custom character names and descriptions apply before and after purchase", () => {
+  const base = ENGINES.find((x) => x.id === "death-at-pukeko-bay")!;
+  const c = defaultCustomisation(base);
+  const e = resolveEngine(base, c);
+  const gs = guests(6, (i) =>
+    i === 0
+      ? { name: "Aunty Sue", character_name: "Aunty Sue Brightwater", character_notes: "Fiercely proud of her prize roses." }
+      : {},
+  );
+  const casting = castRoles(e, gs, c, "personalise-test");
+  const { names, shared } = mockShared(e, gs);
+  assert.equal(names[0].character_name, "Aunty Sue Brightwater");
+
+  const chars = gs.map((g) => mockCharacter(e, g, casting.assignments[g.id], names.find((n) => n.guest_id === g.id)!.character_name));
+  assert.ok(chars[0].intro.includes("Fiercely proud of her prize roses."));
+
+  const order: Order = {
+    id: "ord-1",
+    created_at: "2026-12-14T00:00:00Z",
+    updated_at: "2026-12-14T00:00:00Z",
+    status: "delivered",
+    email: "host@example.nz",
+    story_id: base.id,
+    customisation: c,
+    guests: gs,
+    amount_cents: 1999,
+    currency: "nzd",
+    attempts: 1,
+  };
+  const kit: Kit = { order_id: order.id, engine_id: base.id, casting, shared, characters: chars };
+
+  const edited = applyKitPersonalisation(order, kit, {
+    party: { dress_code: "Gumboots and black tie", host_name: "Aroha" },
+    shared: { title_line: "A very Kiwi mystery evening." },
+    characters: chars.map((ch, idx) => ({
+      guest_id: ch.guest_id,
+      guest_name: idx === 0 ? "Susan" : gs[idx].name,
+      character_name: idx === 0 ? "Dame Sue of Pūkeko Bay" : ch.character_name,
+      tagline: idx === 0 ? "Queen of the secateurs." : ch.tagline,
+      intro: idx === 0 ? "Updated bespoke character description for Dame Sue." : ch.intro,
+      relationship_to_victim: ch.relationship_to_victim,
+      costume_tip: ch.costume_tip,
+      in_joke_moment: ch.in_joke_moment,
+      invitation_teaser: ch.invitation_teaser,
+    })),
+  });
+
+  assert.equal(edited.order.guests[0].name, "Susan");
+  assert.equal(edited.order.customisation.dress_code, "Gumboots and black tie");
+  assert.equal(edited.order.customisation.host_name, "Aroha");
+  assert.equal(edited.kit.characters[0].character_name, "Dame Sue of Pūkeko Bay");
+  assert.equal(edited.kit.characters[0].intro, "Updated bespoke character description for Dame Sue.");
+  assert.equal(edited.kit.characters[0].role_id, chars[0].role_id);
+  assert.ok(edited.kit.shared.newspaper.lead_story.includes("Dame Sue of Pūkeko Bay"));
+  assert.deepEqual(deterministicChecks(e, edited.order.guests, edited.kit.shared, edited.kit.characters, casting.assignments), []);
+
+  // Duplicate character names must be refused
+  assert.throws(() =>
+    applyKitPersonalisation(order, kit, {
+      characters: chars.map((ch) => ({
+        guest_id: ch.guest_id,
+        guest_name: gs.find((g) => g.id === ch.guest_id)!.name,
+        character_name: "Same Name",
+        tagline: ch.tagline,
+        intro: ch.intro,
+        relationship_to_victim: ch.relationship_to_victim,
+        costume_tip: ch.costume_tip,
+        in_joke_moment: ch.in_joke_moment,
+        invitation_teaser: ch.invitation_teaser,
+      })),
+    }),
+  );
 });

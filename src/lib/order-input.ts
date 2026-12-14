@@ -5,6 +5,8 @@ const text = (max: number) => z.string().trim().max(max);
 export const GuestSchema = z.object({
   id: z.string().regex(/^g\d{1,2}$/),
   name: text(40).min(1, "Every guest needs a name"),
+  character_name: text(60).optional().default(""),
+  character_notes: text(280).optional().default(""),
   pronouns: text(20).default("they/them"),
   age_band: z.enum(["teen", "adult", "older"]),
   job: text(80),

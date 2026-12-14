@@ -5,8 +5,10 @@ import { getStore } from "@/lib/store";
 import { checkToken } from "@/lib/email";
 import { getEngine, applyCustomisation } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
+import { loadStoredKit } from "@/lib/pipeline";
 import AutoRefresh from "@/components/AutoRefresh";
 import ClearDraft from "@/components/ClearDraft";
+import KitPersonaliser from "@/components/KitPersonaliser";
 
 export const metadata: Metadata = { title: "Your kit", robots: { index: false } };
 
@@ -49,7 +51,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
       <>
         <AutoRefresh seconds={5} />
         {banner}
-        <h1 className="font-display text-4xl text-plum">Confirming your payment...</h1>
+        <h1 className="font-display text-4xl text-pounamu">Confirming your payment...</h1>
         <p className="mt-4 text-muted">This page will update by itself.</p>
       </>
     );
@@ -60,13 +62,14 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
         <AutoRefresh seconds={10} />
         {banner}
         <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you!</p>
-        <h1 className="mt-1 font-display text-4xl text-plum">We&apos;re writing {title}</h1>
+        <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing {title}</h1>
         <p className="mt-4 leading-relaxed">
           Each of your {order.guests.length} guests is getting their own character. This usually takes 5 to 10 minutes. You can close this
-          page: we&apos;ll email your kit to <strong>{order.email}</strong> as soon as it&apos;s ready.
+          page: we&apos;ll email your kit to <strong>{order.email}</strong> as soon as it&apos;s ready. Once ready, you can also edit any
+          character name or description right here on this page.
         </p>
         <div className="mt-8 h-2 w-full overflow-hidden rounded-full bg-line">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-plum" />
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-pounamu" />
         </div>
       </>
     );
@@ -75,7 +78,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     return (
       <>
         {banner}
-        <h1 className="font-display text-4xl text-plum">Your kit needs a little extra care</h1>
+        <h1 className="font-display text-4xl text-pounamu">Your kit needs a little extra care</h1>
         <p className="mt-4 leading-relaxed">
           Our checks spotted something we want a person to look at before your kit goes out. We&apos;ve been alerted and will email{" "}
           <strong>{order.email}</strong> within one working day. Sorry for the wait!
@@ -86,25 +89,67 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (order.status === "refunded") return <p>This order was refunded.</p>;
   if (order.personal_data_deleted) return <p>This kit has been deleted, as promised, 30 days after the party.</p>;
 
+  const storedKit = await loadStoredKit(order.id);
+  const roleLabelFor = (roleId: string) =>
+    (e?.core_roles.find((r) => r.id === roleId)?.title ?? e?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
+      " (the killer)",
+      "",
+    );
+
   return (
     <>
       {banner}
       <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Your kit is ready</p>
-      <h1 className="mt-1 font-display text-4xl text-plum">{title}</h1>
+      <h1 className="mt-1 font-display text-4xl text-pounamu">{title}</h1>
       <p className="mt-4 leading-relaxed">
         Start with the <strong>host guide</strong>: it explains what to send your guests and when. Don&apos;t read the solution at the back
         until the night!
       </p>
-      <ul className="mt-8 divide-y divide-line rounded-xl border border-line bg-white shadow-sm">
-        {(order.kit_files ?? []).map((f) => (
-          <li key={f.key} className="flex items-center justify-between gap-4 p-4">
-            <span className="font-bold text-ink">{f.label}</span>
-            <a className="btn px-4 py-2 text-sm" href={`/api/download/${order.id}/${encodeURIComponent(f.name)}?t=${t}`}>
-              Download
-            </a>
-          </li>
-        ))}
-      </ul>
+
+      {storedKit ? (
+        <KitPersonaliser
+          orderId={order.id}
+          token={t!}
+          initialFiles={order.kit_files ?? []}
+          initialCharacters={storedKit.characters.map((ch) => ({
+            guest_id: ch.guest_id,
+            guest_name: order.guests.find((g) => g.id === ch.guest_id)?.name ?? ch.character_name,
+            role_label: roleLabelFor(ch.role_id),
+            character_name: ch.character_name,
+            tagline: ch.tagline,
+            intro: ch.intro,
+            relationship_to_victim: ch.relationship_to_victim,
+            costume_tip: ch.costume_tip,
+            in_joke_moment: ch.in_joke_moment,
+            invitation_teaser: ch.invitation_teaser,
+          }))}
+          initialShared={{
+            title_line: storedKit.shared.title_line,
+            opening_scene: storedKit.shared.opening_scene,
+            newspaper: storedKit.shared.newspaper,
+          }}
+          initialParty={{
+            dress_code: order.customisation.dress_code,
+            party_date: order.customisation.party_date,
+            party_time: order.customisation.party_time,
+            party_address: order.customisation.party_address,
+            host_name: order.customisation.host_name,
+            invite_message: order.customisation.invite_message,
+          }}
+        />
+      ) : (
+        <ul className="mt-8 divide-y divide-line rounded-xl border border-line bg-white shadow-sm">
+          {(order.kit_files ?? []).map((f) => (
+            <li key={f.key} className="flex items-center justify-between gap-4 p-4">
+              <span className="font-bold text-ink">{f.label}</span>
+              <a className="btn px-4 py-2 text-sm" href={`/api/download/${order.id}/${encodeURIComponent(f.name)}?t=${t}`}>
+                Download
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <p className="mt-6 text-sm text-muted">
         This page stays available until 30 days after your party. We&apos;ve also emailed the link to {order.email}.
       </p>

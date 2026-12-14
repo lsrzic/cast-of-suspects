@@ -180,3 +180,39 @@ async function renderAndStore(order: Order, kit: Kit) {
   await store.putFile("kits", `${order.id}/kit.json`, Buffer.from(JSON.stringify(kit, null, 2)), "application/json");
   return out;
 }
+
+/** Loads the saved kit.json for an order, if present. */
+export async function loadStoredKit(orderId: string): Promise<Kit | null> {
+  const buf = await getStore().getFile("kits", `${orderId}/kit.json`);
+  if (!buf) return null;
+  try {
+    return JSON.parse(buf.toString("utf8")) as Kit;
+  } catch {
+    return null;
+  }
+}
+
+/** Applies customer edits to a delivered kit and re-renders all PDFs and guest ZIP files. */
+export async function personaliseOrderKit(
+  orderId: string,
+  edits: import("./kit-personalise").KitPersonalisationInput,
+): Promise<{ order: Order; kit: Kit }> {
+  const { applyKitPersonalisation } = await import("./kit-personalise");
+  const store = getStore();
+  const order = await store.getOrder(orderId);
+  if (!order) throw new Error("Order not found");
+  if (order.status !== "delivered" || order.personal_data_deleted) {
+    throw new Error("This kit can't be personalised right now.");
+  }
+  const existingKit = await loadStoredKit(orderId);
+  if (!existingKit) throw new Error("Kit content not found.");
+
+  const { order: nextOrder, kit: nextKit } = applyKitPersonalisation(order, existingKit, edits);
+  const files = await renderAndStore(nextOrder, nextKit);
+  const saved = await store.updateOrder(orderId, {
+    guests: nextOrder.guests,
+    customisation: nextOrder.customisation,
+    kit_files: files,
+  });
+  return { order: saved, kit: nextKit };
+}

@@ -228,7 +228,7 @@ export function BookletPages({ v, ch }: { v: KitView; ch: CharacterContent }) {
           {ch.in_joke_moment}
         </Text>
       ) : null}
-      {ch.rounds
+      {[...ch.rounds]
         .sort((a, b) => a.round - b.round)
         .map((r) => (
           <View key={r.round} wrap={false} style={s.card}>

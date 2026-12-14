@@ -20,6 +20,8 @@ function newGuest(n: number): Guest {
   return {
     id: `g${n}`,
     name: "",
+    character_name: "",
+    character_notes: "",
     pronouns: "she/her",
     age_band: "adult",
     job: "",
@@ -297,6 +299,14 @@ export default function OrderForm({
                     <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them</label>
                     <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
                   </div>
+                  <div>
+                    <label htmlFor={`${g.id}-charname`} className="label">Preferred character name (optional)</label>
+                    <input id={`${g.id}-charname`} className="field" value={g.character_name ?? ""} maxLength={60} onChange={(e) => setGuest(g.id, { character_name: e.target.value })} placeholder={i === 0 ? "Aunty Sue Brightwater (leave blank to invent one)" : "Leave blank to invent one"} />
+                  </div>
+                  <div>
+                    <label htmlFor={`${g.id}-charnotes`} className="label">Character description or vibe (optional)</label>
+                    <input id={`${g.id}-charnotes`} className="field" value={g.character_notes ?? ""} maxLength={280} onChange={(e) => setGuest(g.id, { character_notes: e.target.value })} placeholder={i === 0 ? "Dramatic, secretly competitive, brings her own secateurs" : "Any personality or backstory notes"} />
+                  </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                   <label className="flex items-center gap-2">
@@ -475,8 +485,7 @@ export default function OrderForm({
               </li>
             </ul>
             <p className="mt-4 text-sm text-muted">
-              You&apos;ll get a printable PDF kit by email, usually within 10 minutes. It&apos;s written just for your group, so please check the
-              names and details above.
+              You&apos;ll get a printable PDF kit by email, usually within 10 minutes. Want to tweak a character name, description, or party detail afterwards? You can edit everything right on your kit page after purchase and rebuild your PDFs anytime.
             </p>
             <label className="mt-4 flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} />

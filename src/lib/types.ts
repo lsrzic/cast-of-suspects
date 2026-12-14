@@ -99,6 +99,8 @@ export interface Engine {
 export interface GuestInput {
   id: string; // stable id from the form
   name: string;
+  character_name?: string; // optional custom character name chosen by host
+  character_notes?: string; // optional custom character description / personality notes
   pronouns: string; // e.g. she/her
   age_band: "teen" | "adult" | "older";
   job: string;
