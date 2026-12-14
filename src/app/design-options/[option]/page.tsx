@@ -8,6 +8,8 @@ import RetroPaperback from "@/components/design-options/RetroPaperback";
 import OptionBar from "@/components/design-options/OptionBar";
 import { OPTIONS } from "@/components/design-options/content";
 import { OPTION_FONTS } from "@/components/design-options/fonts";
+import { FxRoot } from "@/components/design-options/fx";
+import "@/components/design-options/options.css";
 
 const DESIGNS: Record<string, () => React.ReactNode> = {
   "1": CaseFile,
@@ -37,6 +39,7 @@ export default async function DesignOptionPage({ params }: PageProps<"/design-op
   return (
     <div className={`design-option ${OPTION_FONTS[option]}`}>
       <Design />
+      <FxRoot />
       <OptionBar current={option} />
     </div>
   );

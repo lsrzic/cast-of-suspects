@@ -1,187 +1,270 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FAQ, FEATURES, KIT_PIECES, PRICING, STEPS, getStories } from "./content";
+import { Words } from "./fx";
 
 /* OPTION 2 — FRONT PAGE
-   The site as a local broadsheet newspaper. Fonts: Playfair Display (headlines), Libre Franklin (body & labels).
-   Palette: newsprint #f3efe4, ink #111111, masthead red #a4161a, rule grey #d8d1bf */
+   The site as a special-edition broadsheet. Blackletter masthead, halftone photos, column rules,
+   classifieds and letters to the editor.
+   Fonts: UnifrakturCook (masthead), Playfair Display (headlines), Source Serif 4 (columns), Libre Franklin (labels).
+   Palette: newsprint #f1ece0, ink #141210, press red #b3121b, rule #cfc6b2 */
 
-const serif = { fontFamily: "var(--font-playfair), Georgia, serif" };
-const sans = { fontFamily: "var(--font-franklin), Arial, sans-serif" };
+const fraktur = { fontFamily: "var(--font-fraktur), serif" };
+const head = { fontFamily: "var(--font-playfair), Georgia, serif" };
+const text = { fontFamily: "var(--font-source-serif), Georgia, serif" };
+const label = { fontFamily: "var(--font-franklin), Arial, sans-serif" };
+
+const SIGNOFFS = ["Thrifty in Timaru", "Counting heads in Kirikiriroa", "Busy in Ōtautahi", "Squeamish in Whanganui"];
+
+function Kicker({ children, red = false }: { children: React.ReactNode; red?: boolean }) {
+  return (
+    <p style={label} className={`text-[11px] font-bold tracking-[0.22em] uppercase ${red ? "text-[#b3121b]" : ""}`}>
+      {children}
+    </p>
+  );
+}
+
+function SectionHead({ letter, title }: { letter: string; title: string }) {
+  return (
+    <div className="flex items-end justify-between gap-6 border-b-[3px] border-[#141210] pb-3">
+      <h2 style={head} className="text-4xl font-black tracking-tight sm:text-5xl">
+        <Words text={title} />
+      </h2>
+      <span style={label} className="shrink-0 text-[11px] font-bold tracking-[0.22em] uppercase">Section {letter}</span>
+    </div>
+  );
+}
+
+function ExtraStamp() {
+  return (
+    <div className="relative h-36 w-36 text-[#b3121b]">
+      <svg viewBox="0 0 200 200" className="fx-spin absolute inset-0" style={{ ["--speed" as string]: "16s" }} aria-hidden="true">
+        <defs>
+          <path id="fp-circle" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" />
+        </defs>
+        <text style={{ ...label, fontWeight: 800, letterSpacing: "0.32em", fontSize: 17 }} fill="currentColor">
+          <textPath href="#fp-circle">EXTRA! EXTRA! · READ ALL ABOUT IT · </textPath>
+        </text>
+      </svg>
+      <div className="absolute inset-[30%] flex items-center justify-center rounded-full bg-[#b3121b] text-[#f1ece0]">
+        <span style={fraktur} className="text-3xl leading-none">Extra</span>
+      </div>
+    </div>
+  );
+}
 
 export default function FrontPage() {
   const stories = getStories();
-  const [lead, ...rest] = stories;
   return (
-    <div style={sans} className="bg-[#f3efe4] text-[#111]">
-      <div className="mx-auto max-w-6xl px-5">
-        {/* Top strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111] py-2 text-[11px] font-semibold tracking-[0.14em] uppercase">
-          <span>Monday 14 December 2026</span>
-          <span className="hidden sm:inline">Aotearoa&apos;s favourite whodunnit weekly</span>
-          <span>Price: from {PRICING.standardLabel}</span>
+    <div style={{ ...text, ["--paper" as string]: "#f1ece0" }} className="fx-grain relative bg-[#f1ece0] text-[#141210] [--grain:0.12] selection:bg-[#b3121b] selection:text-white">
+      {/* ---------- Ticker ---------- */}
+      <div style={label} className="overflow-hidden bg-[#141210] py-2 text-[12px] font-semibold tracking-[0.08em] text-[#f1ece0]">
+        <div className="fx-marquee" style={{ ["--speed" as string]: "70s" }}>
+          {[0, 1].map((k) => (
+            <span key={k} className="flex shrink-0 gap-10 pr-10 whitespace-nowrap">
+              <span><b className="text-[#ff4b52]">LATEST</b> Aunty Sue questioned over missing secateurs</span>
+              <span><b className="text-[#ff4b52]">WEATHER</b> Stormy, with a chance of betrayal</span>
+              <span><b className="text-[#ff4b52]">MARKETS</b> Pavlova futures up 12%</span>
+              <span><b className="text-[#ff4b52]">BREAKING</b> Kits delivered in minutes, from {PRICING.standardLabel}</span>
+              <span><b className="text-[#ff4b52]">SPORT</b> Backyard cricket match abandoned after suspicious incident</span>
+            </span>
+          ))}
         </div>
+      </div>
 
-        {/* Masthead */}
-        <header className="border-b-4 border-double border-[#111] py-6 text-center">
-          <h1 style={serif} className="text-5xl font-black tracking-tight sm:text-7xl lg:text-8xl">
+      <div className="mx-auto max-w-[1320px] px-5 lg:px-10">
+        {/* ---------- Masthead with ears ---------- */}
+        <header className="grid items-center gap-6 pt-8 pb-5 lg:grid-cols-[180px_1fr_180px]">
+          <div style={label} className="hidden border border-[#141210] p-3 text-center lg:block">
+            <p className="text-[10px] font-bold tracking-[0.2em] uppercase">Tonight</p>
+            <p style={head} className="mt-1 text-lg leading-tight font-bold italic">Stormy, chance of betrayal</p>
+          </div>
+          <h1 style={fraktur} className="text-center text-[15vw] leading-[0.9] lg:text-[8.5rem]">
             The Suspect Gazette
           </h1>
-          <p style={serif} className="mt-2 text-base italic">Cast of Suspects · Personalised murder mystery party kits, written about your guests</p>
+          <div style={label} className="hidden border border-[#141210] p-3 text-center lg:block">
+            <p className="text-[10px] font-bold tracking-[0.2em] uppercase">Price</p>
+            <p style={head} className="mt-1 text-2xl font-black">{PRICING.standardLabel}</p>
+            <p className="text-[10px]">per party, not per guest</p>
+          </div>
         </header>
-        <nav className="flex flex-wrap justify-center gap-x-8 gap-y-2 border-b border-[#111] py-2.5 text-xs font-bold tracking-[0.18em] uppercase">
-          <a href="#fp-stories">Stories</a>
-          <a href="#fp-how">How it works</a>
-          <a href="#fp-kit">The kit</a>
-          <a href="#fp-price">Classifieds &amp; prices</a>
-          <a href="#fp-stories" className="text-[#a4161a]">Create your game →</a>
+        <div style={label} className="flex flex-wrap items-center justify-between gap-2 border-y-[3px] border-double border-[#141210] py-2 text-[11px] font-bold tracking-[0.18em] uppercase">
+          <span>Vol. XII · No. 4</span>
+          <span className="hidden sm:inline">Aotearoa&apos;s only newspaper written about your guests</span>
+          <span>Special edition</span>
+        </div>
+        <nav style={label} className="flex flex-wrap justify-center gap-x-10 gap-y-2 border-b border-[#141210] py-3 text-[12px] font-bold tracking-[0.18em] uppercase">
+          <a href="#fp-stories" className="hover:text-[#b3121b]">A · The cases</a>
+          <a href="#fp-how" className="hover:text-[#b3121b]">B · How it works</a>
+          <a href="#fp-kit" className="hover:text-[#b3121b]">C · This edition</a>
+          <a href="#fp-classifieds" className="hover:text-[#b3121b]">D · Classifieds</a>
+          <a href="#fp-stories" className="text-[#b3121b]">Create your game →</a>
         </nav>
 
-        {/* Lead story */}
-        <section className="grid gap-8 border-b border-[#111] py-10 lg:grid-cols-[2fr_1fr]">
+        {/* ---------- Lead story ---------- */}
+        <section className="grid gap-10 border-b-[3px] border-[#141210] py-10 lg:grid-cols-[1fr_300px]">
           <article>
-            <p className="text-xs font-bold tracking-[0.2em] text-[#a4161a] uppercase">Breaking news</p>
-            <h2 style={serif} className="mt-3 text-5xl leading-[1.02] font-black sm:text-6xl">
-              Local family discovers one of them is a murderer
-            </h2>
-            <p style={serif} className="mt-4 text-xl italic text-[#333]">
-              Dinner party suspects &ldquo;all had a motive,&rdquo; says host. Guests&apos; real names, faces and in-jokes found throughout the evidence.
+            <div className="flex items-start justify-between gap-6">
+              <div>
+                <Kicker red>Exclusive · Dinner party in crisis</Kicker>
+                <h2 style={head} className="mt-4 text-6xl leading-[0.95] font-black tracking-[-0.02em] sm:text-7xl xl:text-[6.5rem]">
+                  <Words text="Local family discovers one of them is a murderer" />
+                </h2>
+              </div>
+              <div className="hidden shrink-0 xl:block">
+                <ExtraStamp />
+              </div>
+            </div>
+            <p style={head} className="mt-6 max-w-3xl text-2xl leading-snug italic text-[#3a3631]">
+              Suspects &ldquo;all had a motive,&rdquo; says host. Real names, real faces and decades of in-jokes found throughout the evidence.
             </p>
-            <div className="relative mt-6 aspect-[16/9] overflow-hidden">
-              <Image src="/images/dinner-party.jpg" alt="Friends laughing around a candlelit dinner table holding character booklets" fill sizes="(max-width:1024px) 100vw, 66vw" className="object-cover grayscale-[0.4]" preload />
-            </div>
-            <p className="mt-2 text-xs text-[#555] italic">Pictured: suspects at last Saturday&apos;s dinner. All deny involvement.</p>
-            <div className="mt-6 gap-8 text-[15px] leading-relaxed sm:columns-2">
+
+            <figure className="mt-8">
+              <div data-fx="clip" className="fx-halftone relative aspect-[16/8] overflow-hidden">
+                <Image src="/images/dinner-party.jpg" alt="Guests laughing around a candlelit dinner table holding character booklets" fill sizes="(max-width:1024px) 100vw, 900px" className="object-cover grayscale contrast-125 transition duration-700 hover:grayscale-0" preload />
+              </div>
+              <figcaption style={label} className="mt-2 flex justify-between text-[11px] text-[#5b554c]">
+                <span>Suspects photographed at Saturday&apos;s dinner. All deny involvement. (Hover to develop the photo.)</span>
+                <span className="hidden sm:inline">PHOTO: THE HOST</span>
+              </figcaption>
+            </figure>
+
+            <div className="mt-8 gap-8 text-[16px] leading-[1.65] [column-rule:1px_solid_#cfc6b2] sm:columns-2 lg:columns-3">
               <p>
-                <span style={serif} className="float-left mr-2 text-6xl leading-[0.8] font-black">A</span>
-                Kiwi murder mystery written around your real guests is the talk of the town this week. Hosts pick one of four local stories, tell Cast of Suspects about everyone coming, and receive a printable kit within minutes.
+                <span style={head} className="float-left mt-1 mr-2 text-[5.2rem] leading-[0.75] font-black">A</span>
+                Kiwi murder mystery written around your real guests has become the talk of the town this week. Hosts pick one of four local stories, tell Cast of Suspects about everyone coming, and receive a printable kit within minutes.
               </p>
+              <p className="mt-4">Every guest is handed a character booklet starring their own photo, secrets and round-by-round cues. Nobody has to pretend to be a stranger.</p>
+              <blockquote style={head} className="my-6 break-inside-avoid border-y-2 border-[#141210] py-4 text-center text-2xl leading-tight font-bold italic">
+                &ldquo;Better than a box off the shelf.&rdquo;
+                <span style={label} className="mt-2 block text-[11px] font-bold tracking-[0.2em] not-italic uppercase">— An aunty, overheard</span>
+              </blockquote>
+              <p>Twice during the night the table votes on where to search next. Each choice opens a different envelope, yet the case always stays solvable, police confirmed.</p>
               <p className="mt-4">
-                Every guest gets a character booklet starring their own photo and secrets. Twice during the night the table votes on where to search next, and the case always stays solvable. &ldquo;Better than a box off the shelf,&rdquo; one aunty was overheard saying.
+                Kits cost {PRICING.standardLabel} for six to ten guests and {PRICING.largeLabel} for up to sixteen, printed at home on ordinary A4.
               </p>
             </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#fp-stories" className="bg-[#111] px-6 py-3 text-sm font-bold tracking-[0.12em] text-[#f3efe4] uppercase">Choose a story</a>
-              <a href="/sample/sample-kit.pdf" className="border border-[#111] px-6 py-3 text-sm font-bold tracking-[0.12em] uppercase">Free sample edition (PDF)</a>
+            <div className="mt-10 flex flex-wrap gap-4">
+              <a href="#fp-stories" style={label} className="group relative overflow-hidden bg-[#141210] px-8 py-4 text-sm font-bold tracking-[0.16em] text-[#f1ece0] uppercase">
+                <span className="relative z-10">Choose a story</span>
+                <span className="absolute inset-0 -translate-x-full bg-[#b3121b] transition duration-500 group-hover:translate-x-0" />
+              </a>
+              <a href="/sample/sample-kit.pdf" style={label} className="border-2 border-[#141210] px-8 py-4 text-sm font-bold tracking-[0.16em] uppercase transition hover:bg-[#141210] hover:text-[#f1ece0]">
+                Read a free sample edition
+              </a>
             </div>
           </article>
 
-          <aside className="space-y-6 lg:border-l lg:border-[#111] lg:pl-8">
-            <div className="border-b border-[#d8d1bf] pb-6">
-              <p className="text-xs font-bold tracking-[0.2em] text-[#a4161a] uppercase">Exclusive</p>
-              <div className="mt-3 flex gap-4">
-                <div className="relative h-24 w-20 shrink-0">
-                  <Image src="/images/portrait-aunty-sue.jpg" alt="Aunty Sue" fill sizes="80px" className="object-cover grayscale" />
-                </div>
-                <div>
-                  <h3 style={serif} className="text-xl leading-tight font-bold">Aunty Sue &ldquo;nowhere near the boatshed,&rdquo; she insists</h3>
-                  <p className="mt-1 text-sm text-[#444]">Rose grower denies feud over pōhutukawa.</p>
-                </div>
+          {/* Sidebar */}
+          <aside className="space-y-8 lg:border-l lg:border-[#141210] lg:pl-8">
+            <div data-fx="up">
+              <Kicker red>Profile</Kicker>
+              <div className="fx-halftone relative mt-3 aspect-[4/5] overflow-hidden">
+                <Image src="/images/portrait-aunty-sue.jpg" alt="Aunty Sue in her rose garden" fill sizes="300px" className="object-cover grayscale transition duration-700 hover:grayscale-0" />
               </div>
+              <h3 style={head} className="mt-3 text-2xl leading-tight font-black">&ldquo;I was nowhere near the boatshed&rdquo;</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#3a3631]">Rose grower and grammar enthusiast Sue Brightwater denies a decades-long feud over the pōhutukawa. <i>Continued on page 4.</i></p>
             </div>
-            <div className="border-b border-[#d8d1bf] pb-6">
-              <p className="text-xs font-bold tracking-[0.2em] uppercase">In brief</p>
-              <ul className="mt-3 space-y-3 text-sm">
+            <div className="border-t border-[#141210] pt-6">
+              <Kicker>In brief</Kicker>
+              <ul className="mt-4 divide-y divide-[#cfc6b2]">
                 {FEATURES.map((f) => (
-                  <li key={f.title}>
-                    <strong style={serif} className="text-base">{f.title}.</strong> {f.text}
+                  <li key={f.title} className="py-3 text-[15px] leading-snug">
+                    <strong style={head} className="text-lg">{f.title}.</strong> {f.text}
                   </li>
                 ))}
               </ul>
-            </div>
-            <div className="border-2 border-[#111] p-4 text-center">
-              <p className="text-[11px] font-bold tracking-[0.2em] uppercase">Weather</p>
-              <p style={serif} className="mt-1 text-lg font-bold">Stormy with a chance of betrayal</p>
             </div>
           </aside>
         </section>
 
-        {/* Stories */}
-        <section id="fp-stories" className="border-b border-[#111] py-10">
-          <h2 style={serif} className="border-b border-[#111] pb-2 text-3xl font-black">Pick your story: this week&apos;s headlines</h2>
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-            <Link href={`/stories/${lead.id}`} className="group block">
-              <div className="relative aspect-[4/3] overflow-hidden">
-                <Image src={lead.image} alt={lead.alt} fill sizes="(max-width:1024px) 100vw, 58vw" className="object-cover transition group-hover:scale-[1.02]" />
-              </div>
-              <p className="mt-3 text-xs font-bold tracking-[0.18em] text-[#a4161a] uppercase">{lead.eyebrow} · {lead.guests}</p>
-              <h3 style={serif} className="mt-1 text-4xl leading-tight font-black group-hover:underline">{lead.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed">{lead.tagline}</p>
-            </Link>
-            <div className="divide-y divide-[#d8d1bf]">
-              {rest.map((s) => (
-                <Link key={s.id} href={`/stories/${s.id}`} className="group grid grid-cols-[1fr_7rem] gap-4 py-5 first:pt-0">
-                  <div>
-                    <p className="text-[11px] font-bold tracking-[0.18em] text-[#a4161a] uppercase">{s.eyebrow}</p>
-                    <h3 style={serif} className="mt-1 text-2xl leading-tight font-bold group-hover:underline">{s.title}</h3>
-                    <p className="mt-1 line-clamp-3 text-sm text-[#444]">{s.tagline}</p>
-                  </div>
-                  <div className="relative aspect-square overflow-hidden">
-                    <Image src={s.image} alt={s.alt} fill sizes="112px" className="object-cover" />
-                  </div>
-                </Link>
-              ))}
-            </div>
+        {/* ---------- Section A: The cases ---------- */}
+        <section id="fp-stories" className="py-14">
+          <SectionHead letter="A" title="The cases: four stories now on the stands" />
+          <div className="mt-8 grid gap-x-8 gap-y-12 lg:grid-cols-4 lg:divide-x lg:divide-[#cfc6b2]">
+            {stories.map((s, i) => (
+              <Link key={s.id} href={`/stories/${s.id}`} data-fx="up" style={{ ["--d" as string]: `${i * 100}ms` }} className="group block lg:px-4 lg:first:pl-0">
+                <div className="fx-halftone relative aspect-[3/4] overflow-hidden">
+                  <Image src={s.image} alt={s.alt} fill sizes="(max-width:1024px) 100vw, 25vw" className="object-cover grayscale-[0.9] transition duration-700 group-hover:scale-[1.04] group-hover:grayscale-0" />
+                  <span style={label} className="absolute top-0 left-0 bg-[#141210] px-2.5 py-1.5 text-[11px] font-bold text-[#f1ece0]">No. {i + 1}</span>
+                </div>
+                <div className="mt-4">
+                  <Kicker red>{s.eyebrow}</Kicker>
+                  <h3 style={head} className="mt-2 text-3xl leading-[1.02] font-black decoration-2 underline-offset-4 group-hover:underline">{s.title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#3a3631]">{s.tagline}</p>
+                  <p style={label} className="mt-3 text-[11px] font-bold tracking-[0.14em] uppercase">{s.guests} · {s.age} · Read on →</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* How + kit */}
-        <section className="grid gap-10 border-b border-[#111] py-10 lg:grid-cols-3">
-          <div id="fp-how" className="lg:col-span-1">
-            <h2 style={serif} className="border-b border-[#111] pb-2 text-3xl font-black">How it works</h2>
-            <ol className="mt-5 space-y-5">
-              {STEPS.map((s) => (
-                <li key={s.n}>
-                  <p style={serif} className="text-xl font-bold">
-                    <span className="text-[#a4161a]">{s.n}.</span> {s.title}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#333]">{s.text}</p>
+        {/* ---------- Section B + C ---------- */}
+        <section className="grid gap-12 border-t-[3px] border-[#141210] py-14 lg:grid-cols-[1fr_1fr]">
+          <div id="fp-how">
+            <SectionHead letter="B" title="How it works" />
+            <ol className="mt-6">
+              {STEPS.map((s, i) => (
+                <li key={s.n} data-fx="up" style={{ ["--d" as string]: `${i * 120}ms` }} className="grid grid-cols-[5.5rem_1fr] gap-5 border-b border-[#cfc6b2] py-6">
+                  <span style={head} className="text-7xl leading-[0.8] font-black text-[#b3121b] italic">{i + 1}</span>
+                  <div>
+                    <h3 style={head} className="text-2xl font-black">{s.title}</h3>
+                    <p className="mt-1 text-[15px] leading-relaxed text-[#3a3631]">{s.text}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           </div>
-          <div id="fp-kit" className="lg:col-span-2 lg:border-l lg:border-[#111] lg:pl-10">
-            <h2 style={serif} className="border-b border-[#111] pb-2 text-3xl font-black">Inside every edition</h2>
-            <div className="mt-5 grid gap-6 sm:grid-cols-[1fr_1fr]">
-              <div className="relative aspect-[4/3]">
-                <Image src="/images/kit-flatlay.jpg" alt="Printed kit on a table" fill sizes="(max-width:640px) 100vw, 33vw" className="object-cover grayscale-[0.3]" />
-              </div>
-              <ul className="space-y-3 text-sm">
-                {KIT_PIECES.map((k) => (
-                  <li key={k.title} className="border-b border-dotted border-[#999] pb-2">
-                    <strong>{k.title}</strong> — {k.detail}
-                  </li>
-                ))}
-              </ul>
+          <div id="fp-kit">
+            <SectionHead letter="C" title="Inside this edition" />
+            <div data-fx="clip" className="fx-halftone relative mt-6 aspect-[16/9] overflow-hidden">
+              <Image src="/images/kit-flatlay.jpg" alt="The printed kit on a table" fill sizes="(max-width:1024px) 100vw, 45vw" className="object-cover grayscale-[0.6] transition duration-700 hover:grayscale-0" />
             </div>
+            <ul className="mt-6">
+              {KIT_PIECES.map((k, i) => (
+                <li key={k.title} className="group flex items-baseline gap-3 py-2 text-[15px]">
+                  <span style={head} className="font-bold group-hover:text-[#b3121b]">{k.title}</span>
+                  <span className="flex-1 translate-y-[-3px] border-b-2 border-dotted border-[#9d9584]" />
+                  <span style={label} className="text-[12px] font-bold">p. {i * 2 + 2}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* Classifieds pricing + FAQ */}
-        <section id="fp-price" className="grid gap-10 py-10 lg:grid-cols-[1fr_1fr]">
+        {/* ---------- Section D: Classifieds + letters ---------- */}
+        <section id="fp-classifieds" className="grid gap-12 border-t-[3px] border-[#141210] py-14 lg:grid-cols-[1.25fr_1fr]">
           <div>
-            <h2 style={serif} className="border-b border-[#111] pb-2 text-3xl font-black">Classifieds</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <SectionHead letter="D" title="Classifieds" />
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {[
-                { t: "WANTED: 6 to 10 suspects", p: PRICING.standardLabel, d: "For cosy dinner. Must bring alibi. Six main roles plus optional guests." },
-                { t: "WANTED: 11 to 16 suspects", p: PRICING.largeLabel, d: "Big family do. Christmas, birthdays, reunions. Everyone gets a role." },
-              ].map((c) => (
-                <div key={c.t} className="border border-[#111] p-5">
-                  <p className="text-xs font-black tracking-[0.12em]">{c.t}</p>
-                  <p className="mt-2 text-sm text-[#333]">{c.d}</p>
-                  <p style={serif} className="mt-3 text-4xl font-black">{c.p}</p>
-                  <a href="#fp-stories" className="mt-3 inline-block text-sm font-bold text-[#a4161a] underline">Reply to this ad</a>
+                { t: "WANTED: 6 to 10 suspects", p: PRICING.standardLabel, d: "For cosy dinner. Must bring alibi. Six main roles plus up to four optional guests." },
+                { t: "WANTED: 11 to 16 suspects", p: PRICING.largeLabel, d: "Big family do. Christmas, birthdays, reunions. Everyone gets a role and a secret." },
+              ].map((c, i) => (
+                <div key={c.t} data-fx="up" style={{ ["--d" as string]: `${i * 120}ms` }} className={`border-[3px] border-[#141210] p-6 ${i === 1 ? "bg-[#141210] text-[#f1ece0]" : ""}`}>
+                  <p style={label} className="text-[12px] font-black tracking-[0.14em]">{c.t}</p>
+                  <p className="mt-3 text-[15px] leading-snug opacity-80">{c.d}</p>
+                  <p style={head} className="mt-5 text-6xl font-black">{c.p}</p>
+                  <a href="#fp-stories" style={label} className={`mt-5 inline-block border-b-2 pb-0.5 text-[12px] font-bold tracking-[0.14em] uppercase ${i === 1 ? "border-[#ff4b52] text-[#ff4b52]" : "border-[#b3121b] text-[#b3121b]"}`}>
+                    Reply to this ad →
+                  </a>
                 </div>
               ))}
             </div>
+            <div style={label} className="mt-4 grid gap-4 text-[12px] leading-snug sm:grid-cols-3">
+              <p className="border border-[#141210] p-3"><b>LOST:</b> one pair of prize secateurs, last seen near boatshed. Reward. No questions asked (some questions asked).</p>
+              <p className="border border-[#141210] p-3"><b>FOR SALE:</b> alibi, lightly used. Would suit uncle on garage roof.</p>
+              <p className="border border-[#141210] p-3"><b>SITUATIONS VACANT:</b> detective for Saturday night. Must enjoy pavlova.</p>
+            </div>
           </div>
           <div>
-            <h2 style={serif} className="border-b border-[#111] pb-2 text-3xl font-black">Letters to the editor</h2>
-            <div className="mt-5 space-y-5">
-              {FAQ.map((f) => (
-                <div key={f.q}>
-                  <p style={serif} className="font-bold italic">&ldquo;{f.q}&rdquo;</p>
-                  <p className="mt-1 text-sm text-[#333]">{f.a}</p>
+            <SectionHead letter="E" title="Letters to the editor" />
+            <div className="mt-6 divide-y divide-[#cfc6b2]">
+              {FAQ.map((f, i) => (
+                <div key={f.q} data-fx="up" className="py-5">
+                  <p style={head} className="text-xl font-bold italic">Sir, {f.q.charAt(0).toLowerCase() + f.q.slice(1)}</p>
+                  <p style={label} className="mt-1 text-[11px] font-bold tracking-[0.14em] text-[#5b554c] uppercase">— {SIGNOFFS[i]}</p>
+                  <p className="mt-3 text-[15px] leading-relaxed"><b>Editor replies:</b> {f.a}</p>
                 </div>
               ))}
             </div>
@@ -189,10 +272,15 @@ export default function FrontPage() {
         </section>
       </div>
 
-      <footer className="bg-[#111] py-8 text-[#f3efe4]">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 text-xs tracking-[0.14em] uppercase">
-          <span style={serif} className="text-lg normal-case tracking-normal">The Suspect Gazette</span>
-          <span>Printed in Aotearoa New Zealand · All suspects fictional, mostly</span>
+      {/* ---------- Footer imprint ---------- */}
+      <footer className="border-t-[3px] border-[#141210] bg-[#141210] pt-14 pb-24 text-[#f1ece0]">
+        <div className="mx-auto max-w-[1320px] px-5 lg:px-10">
+          <p style={fraktur} className="text-center text-[13vw] leading-none text-[#f1ece0]/90 lg:text-[9rem]">The Suspect Gazette</p>
+          <div style={label} className="mt-8 flex flex-wrap justify-between gap-3 border-t border-[#f1ece0]/25 pt-5 text-[11px] tracking-[0.16em] uppercase">
+            <span>Printed at home across Aotearoa New Zealand</span>
+            <span>Published by Cast of Suspects</span>
+            <span>All suspects fictional. Mostly.</span>
+          </div>
         </div>
       </footer>
     </div>
