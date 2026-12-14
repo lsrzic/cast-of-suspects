@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@theme inline {
+/* Colours are emitted as CSS variables (not inlined) so a palette can be swapped by overriding them */
+@theme {
   /* Aotearoa New Zealand palette: Pounamu bush green, Kōwhai gold, Pōhutukawa crimson, Coastal sand */
   --color-pounamu: #183d31;
   --color-pounamu-dark: #0f2921;
@@ -17,6 +18,9 @@
   --color-ink: #17201c;
   --color-muted: #56615b;
   --color-line: #dcd2be;
+}
+
+@theme inline {
   --font-sans: var(--font-body);
   --font-serif: var(--font-editorial);
   --font-display: var(--font-display);
