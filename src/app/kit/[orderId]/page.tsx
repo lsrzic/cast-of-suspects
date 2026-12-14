@@ -6,6 +6,7 @@ import { checkToken } from "@/lib/email";
 import { getEngine, applyCustomisation } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
 import AutoRefresh from "@/components/AutoRefresh";
+import ClearDraft from "@/components/ClearDraft";
 
 export const metadata: Metadata = { title: "Your kit", robots: { index: false } };
 
@@ -30,13 +31,17 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   const e = getEngine(order.story_id);
   const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
   const art = getStoryArt(order.story_id);
+  const shouldClearDraft = sp.paid === "1" || order.status !== "pending_payment";
 
   const banner = (
-    <div className="bookplate mb-8">
-      <div className="relative aspect-[16/7] w-full overflow-hidden bg-plum-dark">
-        <Image src={art.image} alt={art.alt} fill sizes="(max-width: 768px) 100vw, 720px" className="object-cover" />
+    <>
+      {shouldClearDraft && <ClearDraft storyId={order.story_id} />}
+      <div className="bookplate mb-8">
+        <div className="relative aspect-[16/7] w-full overflow-hidden bg-pounamu-dark">
+          <Image src={art.image} alt={art.alt} fill sizes="(max-width: 768px) 100vw, 720px" className="object-cover" />
+        </div>
       </div>
-    </div>
+    </>
   );
 
   if (order.status === "pending_payment") {

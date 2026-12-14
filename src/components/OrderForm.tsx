@@ -102,7 +102,7 @@ export default function OrderForm({
     localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email }));
   }, [guests, c, email, draftKey, touched]);
 
-  const price = guests.length <= 10 ? 79 : 99;
+  const price = guests.length <= 10 ? "19.99" : "24.99";
   const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
   const setGuest = (id: string, patch: Partial<Guest>) => setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, ...patch } : g)));
 
@@ -160,7 +160,6 @@ export default function OrderForm({
       const res = await fetch("/api/orders", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong");
-      localStorage.removeItem(draftKey);
       window.location.href = data.url;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -260,20 +259,20 @@ export default function OrderForm({
                   </label>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="label">Name</label>
-                      <input className="field" value={g.name} maxLength={40} onChange={(e) => setGuest(g.id, { name: e.target.value })} placeholder={i === 0 ? "Aunty Sue" : ""} />
+                      <label htmlFor={`${g.id}-name`} className="label">Name</label>
+                      <input id={`${g.id}-name`} className="field" value={g.name} maxLength={40} onChange={(e) => setGuest(g.id, { name: e.target.value })} placeholder={i === 0 ? "Aunty Sue" : ""} />
                     </div>
                     <div>
-                      <label className="label">Pronouns</label>
-                      <select className="field" value={g.pronouns} onChange={(e) => setGuest(g.id, { pronouns: e.target.value })}>
+                      <label htmlFor={`${g.id}-pronouns`} className="label">Pronouns</label>
+                      <select id={`${g.id}-pronouns`} className="field" value={g.pronouns} onChange={(e) => setGuest(g.id, { pronouns: e.target.value })}>
                         <option>she/her</option>
                         <option>he/him</option>
                         <option>they/them</option>
                       </select>
                     </div>
                     <div>
-                      <label className="label">Age</label>
-                      <select className="field" value={g.age_band} onChange={(e) => setGuest(g.id, { age_band: e.target.value as Guest["age_band"] })}>
+                      <label htmlFor={`${g.id}-age`} className="label">Age</label>
+                      <select id={`${g.id}-age`} className="field" value={g.age_band} onChange={(e) => setGuest(g.id, { age_band: e.target.value as Guest["age_band"] })}>
                         <option value="teen">Teen (16–19)</option>
                         <option value="adult">Adult</option>
                         <option value="older">Older adult</option>
@@ -283,20 +282,20 @@ export default function OrderForm({
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="label">Job (real or retired)</label>
-                    <input className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                    <label htmlFor={`${g.id}-job`} className="label">Job (real or retired)</label>
+                    <input id={`${g.id}-job`} className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
                   </div>
                   <div>
-                    <label className="label">Hobby or passion</label>
-                    <input className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
+                    <label htmlFor={`${g.id}-hobby`} className="label">Hobby or passion</label>
+                    <input id={`${g.id}-hobby`} className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
                   </div>
                   <div>
-                    <label className="label">A famous habit</label>
-                    <input className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
+                    <label htmlFor={`${g.id}-habit`} className="label">A famous habit</label>
+                    <input id={`${g.id}-habit`} className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
                   </div>
                   <div>
-                    <label className="label">A kind in-joke about them</label>
-                    <input className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
+                    <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them</label>
+                    <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">

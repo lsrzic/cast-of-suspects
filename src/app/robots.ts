@@ -1,10 +1,20 @@
 import type { MetadataRoute } from "next";
-
-const base = process.env.SITE_URL ?? "http://localhost:3000";
+import { siteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
+  const base = siteUrl();
+  const disallowed = ["/admin", "/api/", "/kit/"];
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/kit/"] },
+    rules: [
+      { userAgent: "*", allow: "/", disallow: disallowed },
+      { userAgent: "GPTBot", allow: "/", disallow: disallowed },
+      { userAgent: "OAI-SearchBot", allow: "/", disallow: disallowed },
+      { userAgent: "ChatGPT-User", allow: "/", disallow: disallowed },
+      { userAgent: "PerplexityBot", allow: "/", disallow: disallowed },
+      { userAgent: "ClaudeBot", allow: "/", disallow: disallowed },
+      { userAgent: "Google-Extended", allow: "/", disallow: disallowed },
+    ],
     sitemap: `${base}/sitemap.xml`,
+    host: base,
   };
 }

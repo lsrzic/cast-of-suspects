@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { ENGINES } from "@/lib/engines";
+import { SITE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const display = localFont({
@@ -29,27 +30,70 @@ const body = localFont({
   display: "swap",
 });
 
+const base = siteUrl();
+
 export const metadata: Metadata = {
-  title: { default: "Cast of Suspects: personalised murder mystery party games", template: "%s · Cast of Suspects" },
+  title: {
+    default: "Cast of Suspects: personalised New Zealand murder mystery party games",
+    template: "%s · Cast of Suspects",
+  },
   description:
-    "Murder mystery party kits written around your real guests: their names, photos, jobs and in-jokes. Made in New Zealand, ready to print in minutes.",
-  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+    "Personalised murder mystery dinner party kits written around your real guests: their names, photos, jobs and in-jokes. Made in Aotearoa New Zealand, from NZ$19.99, ready to print in minutes.",
+  keywords: [
+    "murder mystery party game New Zealand",
+    "personalised murder mystery kit NZ",
+    "Kiwi murder mystery dinner party",
+    "printable murder mystery game for 6 to 16 players",
+    "Christmas murder mystery NZ",
+    "bach weekend party game",
+  ],
+  metadataBase: new URL(base),
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_NZ",
+    siteName: SITE.brand,
+    url: base,
+    title: "Cast of Suspects: personalised New Zealand murder mystery party games",
+    description:
+      "Murder mystery party kits written around your real guests: their names, faces, jobs and family in-jokes. Made in Aotearoa New Zealand, from NZ$19.99.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Cast of Suspects: personalised NZ murder mystery party games",
+    description:
+      "Personalised printable murder mystery kits starring your family and mates. Made in Aotearoa New Zealand, from NZ$19.99.",
+  },
 };
 
 function BrandCrest() {
   return (
     <svg
-      width="28"
-      height="28"
-      viewBox="0 0 28 28"
+      width="30"
+      height="30"
+      viewBox="0 0 30 30"
       fill="none"
       aria-hidden="true"
-      className="shrink-0 text-gold"
+      className="shrink-0"
     >
-      <circle cx="14" cy="14" r="12.5" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="14" cy="14" r="9.5" stroke="currentColor" strokeWidth="0.75" strokeOpacity="0.5" />
-      <circle cx="14" cy="11.5" r="2.75" fill="#4a1d3f" />
-      <path d="M12.2 13.8L11.3 19.2H16.7L15.8 13.8H12.2Z" fill="#4a1d3f" />
+      <circle cx="15" cy="15" r="13.5" fill="#183d31" stroke="#b58222" strokeWidth="1.5" />
+      <circle cx="15" cy="15" r="10.5" stroke="#e5be67" strokeWidth="0.7" strokeOpacity="0.45" />
+      {/* Subtle silver-fern frond curving along the left edge */}
+      <path
+        d="M9.5 21.5C8.5 16.5 10.5 11.2 15.2 8.2"
+        stroke="#e5be67"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.4 18.2L7.3 17.1M9.8 15.2L7.6 13.8M11.1 12.4L9.2 10.9M13.1 10.2L11.7 8.5"
+        stroke="#e5be67"
+        strokeWidth="1.05"
+        strokeLinecap="round"
+      />
+      {/* Mystery keyhole */}
+      <circle cx="17.2" cy="13" r="2.35" fill="#faf6ee" />
+      <path d="M15.8 14.9L15.1 20.2H19.3L18.6 14.9H15.8Z" fill="#faf6ee" />
     </svg>
   );
 }
@@ -60,26 +104,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en-NZ"
       className={`${display.variable} ${editorial.variable} ${body.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans selection:bg-gold-light/40 selection:text-plum-deeper">
+      <body className="flex min-h-full flex-col font-sans selection:bg-gold-light/40 selection:text-pounamu-deeper">
         <header className="sticky top-0 z-40 border-b border-line/90 bg-paper/92 backdrop-blur-md">
-          <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5">
+          <nav aria-label="Main navigation" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5">
             <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
               <BrandCrest />
-              <span className="whitespace-nowrap font-display text-xl tracking-[-0.01em] text-plum transition group-hover:text-plum-dark sm:text-2xl">
+              <span className="whitespace-nowrap font-display text-xl tracking-[-0.01em] text-pounamu transition group-hover:text-pounamu-dark sm:text-2xl">
                 Cast of Suspects
               </span>
             </Link>
             <div className="flex items-center gap-5 text-sm font-bold text-ink/85 sm:gap-7">
-              <Link href="/#stories" className="hidden transition hover:text-plum sm:inline">
+              <Link href="/#stories" className="hidden transition hover:text-pounamu sm:inline">
                 Stories
               </Link>
-              <Link href="/#how" className="hidden transition hover:text-plum sm:inline">
+              <Link href="/#how" className="hidden transition hover:text-pounamu sm:inline">
                 How it works
               </Link>
-              <Link href="/#whats-inside" className="hidden transition hover:text-plum md:inline">
+              <Link href="/#whats-inside" className="hidden transition hover:text-pounamu md:inline">
                 Inside the kit
               </Link>
-              <Link href="/#faq" className="hidden transition hover:text-plum sm:inline">
+              <Link href="/#pricing" className="hidden transition hover:text-pounamu lg:inline">
+                Pricing
+              </Link>
+              <Link href="/#faq" className="hidden transition hover:text-pounamu sm:inline">
                 FAQ
               </Link>
               <Link href="/#stories" className="btn whitespace-nowrap px-3.5 py-2 text-xs sm:px-4 sm:text-sm">
@@ -89,16 +136,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="mt-24 border-t border-gold/30 bg-plum-deeper text-paper/80">
+        <footer className="mt-24 border-t border-gold/30 bg-pounamu-deeper text-paper/80">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2 lg:col-span-1">
-              <p className="font-display text-2xl text-paper">Cast of Suspects</p>
-              <p className="mt-3 leading-relaxed text-paper/70">
+              <div className="flex items-center gap-2.5">
+                <BrandCrest />
+                <p className="font-display text-2xl text-paper">Cast of Suspects</p>
+              </div>
+              <p className="mt-3 leading-relaxed text-paper/72">
                 Personalised murder mystery dinner party kits, written around your real guests. Made in Aotearoa New Zealand.
               </p>
             </div>
             <div>
-              <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">Stories</p>
+              <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">Kiwi Stories</p>
               <ul className="mt-3 space-y-2">
                 {ENGINES.map((engine) => (
                   <li key={engine.id}>
@@ -139,13 +189,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <p className="mt-3 text-paper/75">
                 Questions? Email{" "}
                 <a
-                  href={`mailto:${process.env.SUPPORT_EMAIL ?? "hello@example.com"}`}
+                  href={`mailto:${SITE.email}`}
                   className="text-gold-light underline decoration-gold-light/40 underline-offset-4 transition hover:text-paper"
                 >
-                  {process.env.SUPPORT_EMAIL ?? "hello@example.com"}
+                  {SITE.email}
                 </a>
               </p>
-              <p className="mt-3 text-xs text-paper/55">All prices in New Zealand dollars (NZD).</p>
+              <p className="mt-3 text-xs text-paper/55">
+                All prices in New Zealand dollars (NZD) · From NZ$19.99 per party.
+              </p>
             </div>
           </div>
         </footer>

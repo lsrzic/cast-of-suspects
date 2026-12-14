@@ -13,10 +13,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ orde
   const data = await getStore().getFile("kits", file.key);
   if (!data) return new Response("Not found", { status: 404 });
 
+  const safeName = file.name.replace(/[\r\n"\\]/g, "_");
   return new Response(new Uint8Array(data), {
     headers: {
-      "Content-Type": name.endsWith(".zip") ? "application/zip" : "application/pdf",
-      "Content-Disposition": `attachment; filename="${name}"`,
+      "Content-Type": file.name.endsWith(".zip") ? "application/zip" : "application/pdf",
+      "Content-Disposition": `attachment; filename="${safeName}"`,
       "Cache-Control": "private, no-store",
     },
   });

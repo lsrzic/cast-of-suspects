@@ -1,9 +1,18 @@
+import { timingSafeEqual } from "crypto";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
 import { kitUrl } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
+
+function validAdminKey(provided: string) {
+  const expected = process.env.ADMIN_KEY;
+  if (!expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 export default function AdminPage(props: PageProps<"/admin">) {
   return (
@@ -18,7 +27,7 @@ export default function AdminPage(props: PageProps<"/admin">) {
 async function Orders({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   const sp = await searchParams;
   const key = typeof sp.key === "string" ? sp.key : "";
-  if (!process.env.ADMIN_KEY || key !== process.env.ADMIN_KEY) return <p>Not allowed.</p>;
+  if (!validAdminKey(key)) return <p>Not allowed.</p>;
 
   const orders = (
     await getStore().listOrders(["needs_review", "failed", "paid", "generating", "delivered", "pending_payment", "refunded"])

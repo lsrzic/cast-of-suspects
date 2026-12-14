@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { getStore } from "@/lib/store";
 import { processOrder } from "@/lib/pipeline";
 import { sendReminderEmail, sendReviewRequestEmail } from "@/lib/email";
@@ -12,15 +13,25 @@ function nzToday() {
 }
 const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * DAY).toISOString().slice(0, 10);
 
+function secretMatches(provided: string | null, expected: string) {
+  if (!provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /**
- * Runs every 10 minutes (vercel.json). Retries kits that didn't finish, sends the
+ * Runs on schedule (vercel.json). Retries kits that didn't finish, sends the
  * reminder the day before the party and a review request the day after, and
  * deletes guest photos and details 30 days after the party.
  */
 export async function GET(request: Request) {
-  const auth = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && auth !== `Bearer ${process.env.CRON_SECRET}`)
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") return new Response("CRON_SECRET not configured", { status: 500 });
+  } else if (!secretMatches(request.headers.get("authorization"), `Bearer ${secret}`)) {
     return new Response("Unauthorised", { status: 401 });
+  }
 
   const store = getStore();
   const log: string[] = [];

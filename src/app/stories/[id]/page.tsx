@@ -1,9 +1,14 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ENGINES, getEngine, resolveEngine, defaultCustomisation } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
+import { PRICING, siteUrl } from "@/lib/site";
+import { storyGraphJsonLd } from "@/lib/structured-data";
+import JsonLd from "@/components/JsonLd";
+import CancelledNotice from "@/components/CancelledNotice";
 
 export function generateStaticParams() {
   return ENGINES.map((e) => ({ id: e.id }));
@@ -12,7 +17,29 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/stories/[id]">): Promise<Metadata> {
   const { id } = await props.params;
   const e = getEngine(id);
-  return e ? { title: e.title, description: `${e.tagline} ${e.blurb}`.slice(0, 300) } : {};
+  if (!e) return {};
+  const art = getStoryArt(e.id);
+  const desc = `${e.tagline} ${e.blurb}`.slice(0, 300);
+  const url = `${siteUrl()}/stories/${e.id}`;
+  return {
+    title: e.title,
+    description: desc,
+    alternates: { canonical: `/stories/${e.id}` },
+    openGraph: {
+      type: "website",
+      locale: "en_NZ",
+      url,
+      title: `${e.title} · Personalised NZ Murder Mystery Kit`,
+      description: desc,
+      images: [{ url: art.image, width: 1200, height: 900, alt: art.alt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${e.title} · Cast of Suspects`,
+      description: e.tagline,
+      images: [art.image],
+    },
+  };
 }
 
 const INCLUDED = [
@@ -34,9 +61,15 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
 
   return (
     <>
+      <JsonLd data={storyGraphJsonLd(e, art)} />
+
       {/* Illustrated Story Hero */}
       <section className="velvet-surface text-paper">
         <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
+          <Suspense fallback={null}>
+            <CancelledNotice storyId={e.id} />
+          </Suspense>
+
           <Link
             href="/#stories"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-gold-light transition hover:text-paper"
@@ -63,8 +96,8 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   See a free sample
                 </a>
               </div>
-              <p className="mt-4 text-sm text-paper/65">
-                NZ$79 for up to 10 guests · NZ$99 for 11 to 16 · Instant printable PDF kit
+              <p className="mt-4 text-sm text-paper/70">
+                {PRICING.standardLabel} for up to 10 guests · {PRICING.largeLabel} for 11 to 16 · Instant printable PDF kit
               </p>
             </div>
 
@@ -80,7 +113,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   className="object-cover"
                 />
               </div>
-              <figcaption className="border-t border-gold-light/15 bg-plum-deeper/90 px-5 py-3.5 text-sm text-paper/80">
+              <figcaption className="border-t border-gold-light/15 bg-pounamu-deeper/90 px-5 py-3.5 text-sm text-paper/80">
                 <span className="font-bold text-gold-light">Suggested dress code:</span>{" "}
                 <span className="font-serif italic">{e.default_dress_code}</span>
               </figcaption>
@@ -95,7 +128,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
           {/* Suspects */}
           <section>
             <p className="ornament-rule">The cast</p>
-            <h2 className="mt-3 font-display text-3xl text-plum sm:text-4xl">The suspects</h2>
+            <h2 className="mt-3 font-display text-3xl text-pounamu sm:text-4xl">The suspects</h2>
             <p className="mt-2 text-muted">
               Six main suspects, each played by one of your guests and rewritten around their real job, hobbies and family in-jokes.
             </p>
@@ -103,11 +136,11 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
               {e.core_roles.map((r, idx) => (
                 <li
                   key={r.id}
-                  className="rounded-xl border border-line bg-white/90 p-5 shadow-[0_6px_18px_-12px_rgba(31,25,35,0.16)]"
+                  className="rounded-xl border border-line bg-white/90 p-5 shadow-[0_6px_18px_-12px_rgba(15,41,33,0.16)]"
                 >
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="font-bold text-plum">{r.title.replace(" (the killer)", "")}</p>
-                    <span className="shrink-0 font-serif text-xs font-bold tracking-[0.15em] text-gold uppercase">
+                    <p className="font-bold text-pounamu">{r.title.replace(" (the killer)", "")}</p>
+                    <span className="shrink-0 font-serif text-xs font-bold tracking-[0.15em] text-crimson uppercase">
                       Suspect 0{idx + 1}
                     </span>
                   </div>
@@ -116,7 +149,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
               ))}
             </ul>
             <div className="mt-6 rounded-xl border border-line bg-paper-deep/75 p-5 text-sm text-ink/85">
-              <p className="font-bold text-plum">Hosting more than six guests?</p>
+              <p className="font-bold text-pounamu">Hosting more than six guests?</p>
               <p className="mt-1 leading-relaxed text-muted">
                 Extra guests play one of {e.optional_roles.length} smaller roles — like{" "}
                 {e.optional_roles
@@ -132,7 +165,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
           <aside className="space-y-10">
             <section>
               <p className="ornament-rule">Printable PDF kit</p>
-              <h2 className="mt-3 font-display text-3xl text-plum sm:text-4xl">What&apos;s in the kit</h2>
+              <h2 className="mt-3 font-display text-3xl text-pounamu sm:text-4xl">What&apos;s in the kit</h2>
 
               <div className="bookplate mt-6">
                 <div className="relative aspect-[16/9] w-full overflow-hidden">
@@ -159,7 +192,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
             </section>
 
             <section className="rounded-xl border border-line bg-white/90 p-6 shadow-sm sm:p-7">
-              <h2 className="font-display text-2xl text-plum sm:text-3xl">Make it yours</h2>
+              <h2 className="font-display text-2xl text-pounamu sm:text-3xl">Make it yours</h2>
               <p className="mt-1.5 text-sm text-muted">
                 Customise the setting while keeping the tested clue trail intact:
               </p>
@@ -189,10 +222,10 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
         <section className="mt-20 border-t border-line pt-14">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="ornament-rule">More mysteries</p>
-              <h2 className="mt-2 font-display text-3xl text-plum">Explore another setting</h2>
+              <p className="ornament-rule">More Kiwi mysteries</p>
+              <h2 className="mt-2 font-display text-3xl text-pounamu">Explore another setting</h2>
             </div>
-            <Link href="/#stories" className="text-sm font-bold text-plum hover:underline">
+            <Link href="/#stories" className="text-sm font-bold text-pounamu hover:underline">
               View all →
             </Link>
           </div>
@@ -205,7 +238,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   href={`/stories/${other.id}`}
                   className="bookplate group flex flex-col transition duration-300 hover:-translate-y-1"
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-plum-dark">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-pounamu-dark">
                     <Image
                       src={otherArt.image}
                       alt={otherArt.alt}
@@ -216,7 +249,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <p className="text-[11px] font-bold tracking-[0.16em] text-gold uppercase">{otherArt.eyebrow}</p>
-                    <h3 className="mt-1 font-display text-xl text-plum">{other.title}</h3>
+                    <h3 className="mt-1 font-display text-xl text-pounamu">{other.title}</h3>
                     <p className="mt-1.5 flex-1 text-sm text-muted">{other.tagline}</p>
                   </div>
                 </Link>

@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-plum: #4a1d3f;
-  --color-plum-dark: #260f20;
-  --color-plum-deeper: #180914;
-  --color-gold: #b5852a;
-  --color-gold-light: #dfba6b;
-  --color-crimson: #8c2323;
-  --color-paper: #faf5eb;
-  --color-paper-deep: #f2e8d6;
-  --color-ink: #1f1923;
-  --color-muted: #5f5663;
-  --color-line: #dfd3bf;
+  /* Aotearoa New Zealand palette: Pounamu bush green, Kōwhai gold, Pōhutukawa crimson, Coastal sand */
+  --color-pounamu: #183d31;
+  --color-pounamu-dark: #0f2921;
+  --color-pounamu-deeper: #091a14;
+  /* Legacy aliases kept in sync so every page (including legal & admin) inherits the Kiwi palette */
+  --color-plum: #183d31;
+  --color-plum-dark: #0f2921;
+  --color-plum-deeper: #091a14;
+  --color-gold: #b58222;
+  --color-gold-light: #e5be67;
+  --color-crimson: #9e2a2b;
+  --color-paper: #faf6ee;
+  --color-paper-deep: #f0e8d7;
+  --color-ink: #17201c;
+  --color-muted: #56615b;
+  --color-line: #dcd2be;
   --font-sans: var(--font-body);
   --font-serif: var(--font-editorial);
   --font-display: var(--font-display);
@@ -24,53 +29,54 @@ html {
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);
-  background-image: radial-gradient(circle at 20% 0%, rgba(181, 133, 42, 0.06), transparent 48%),
-    radial-gradient(circle at 85% 30%, rgba(74, 29, 63, 0.04), transparent 42%);
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(181, 130, 34, 0.07), transparent 46%),
+    radial-gradient(circle at 86% 28%, rgba(24, 61, 49, 0.055), transparent 44%);
 }
 
-/* Tactile fine-grain overlay for dark theatrical sections */
+/* Deep Aotearoa bush-twilight surface with warm bach-lantern glow */
 .velvet-surface {
-  background-color: var(--color-plum-dark);
+  background-color: var(--color-pounamu-dark);
   background-image:
-    radial-gradient(ellipse 75% 65% at 78% 35%, rgba(181, 133, 42, 0.16), transparent 68%),
-    radial-gradient(ellipse 65% 75% at 15% 85%, rgba(92, 34, 76, 0.45), transparent 70%),
-    linear-gradient(180deg, #240d1e 0%, #1a0a16 100%);
+    radial-gradient(ellipse 74% 64% at 78% 36%, rgba(229, 190, 103, 0.16), transparent 68%),
+    radial-gradient(ellipse 64% 74% at 14% 86%, rgba(33, 86, 68, 0.48), transparent 70%),
+    linear-gradient(180deg, #123026 0%, #0a1c16 100%);
 }
 
 .parchment-band {
   background-color: var(--color-paper-deep);
-  background-image: linear-gradient(180deg, rgba(255, 252, 246, 0.55) 0%, rgba(242, 232, 214, 0.9) 100%);
+  background-image: linear-gradient(180deg, rgba(255, 252, 245, 0.58) 0%, rgba(240, 232, 215, 0.92) 100%);
 }
 
 /* Editorial buttons */
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md bg-plum px-5 py-3 text-sm font-bold tracking-wide text-paper shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-plum-dark hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-pounamu px-5 py-3 text-sm font-bold tracking-wide text-paper shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-pounamu-dark hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-50;
 }
 
 .btn-gold {
-  @apply inline-flex items-center justify-center gap-2 rounded-md bg-gold-light px-6 py-3.5 text-sm font-bold tracking-wide text-plum-deeper shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-paper hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-gold-light px-6 py-3.5 text-sm font-bold tracking-wide text-pounamu-deeper shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-paper hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
 }
 
 .btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-plum/70 bg-transparent px-5 py-3 text-sm font-bold tracking-wide text-plum transition duration-200 hover:-translate-y-0.5 hover:border-plum hover:bg-plum hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum;
+  @apply inline-flex items-center justify-center gap-2 rounded-md border border-pounamu/70 bg-transparent px-5 py-3 text-sm font-bold tracking-wide text-pounamu transition duration-200 hover:-translate-y-0.5 hover:border-pounamu hover:bg-pounamu hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pounamu;
 }
 
 .btn-ghost-light {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-paper/45 bg-paper/5 px-6 py-3.5 text-sm font-bold tracking-wide text-paper backdrop-blur-xs transition duration-200 hover:-translate-y-0.5 hover:border-paper hover:bg-paper hover:text-plum-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
+  @apply inline-flex items-center justify-center gap-2 rounded-md border border-paper/45 bg-paper/5 px-6 py-3.5 text-sm font-bold tracking-wide text-paper backdrop-blur-xs transition duration-200 hover:-translate-y-0.5 hover:border-paper hover:bg-paper hover:text-pounamu-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light;
 }
 
 /* Bookplate frame for editorial artwork */
 .bookplate {
-  @apply relative overflow-hidden rounded-xl border border-line bg-paper shadow-[0_14px_34px_-14px_rgba(31,25,35,0.22)];
+  @apply relative overflow-hidden rounded-xl border border-line bg-paper shadow-[0_14px_34px_-14px_rgba(15,41,33,0.22)];
 }
 
 .bookplate-dark {
-  @apply relative overflow-hidden rounded-xl border border-gold-light/25 bg-plum-deeper shadow-[0_24px_56px_-18px_rgba(0,0,0,0.65)];
+  @apply relative overflow-hidden rounded-xl border border-gold-light/25 bg-pounamu-deeper shadow-[0_24px_56px_-18px_rgba(0,0,0,0.65)];
 }
 
 /* Form controls */
 .field {
-  @apply w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-ink shadow-[inset_0_1px_2px_rgba(31,25,35,0.04)] transition outline-none placeholder:text-muted/60 focus:border-plum focus:ring-2 focus:ring-plum/20;
+  @apply w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-ink shadow-[inset_0_1px_2px_rgba(23,32,28,0.04)] transition outline-none placeholder:text-muted/60 focus:border-pounamu focus:ring-2 focus:ring-pounamu/20;
 }
 
 .label {
@@ -87,7 +93,7 @@ body {
 }
 
 .prose-legal h2 {
-  @apply mt-8 mb-2 font-display text-2xl text-plum;
+  @apply mt-8 mb-2 font-display text-2xl text-pounamu;
 }
 .prose-legal p,
 .prose-legal li {

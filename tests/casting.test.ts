@@ -122,9 +122,9 @@ test("couples stay out of the secret romance unless allowed", () => {
   }
 });
 
-test("prices: NZ$79 up to 10 guests, NZ$99 for 11 to 16", () => {
-  assert.equal(priceForGuests(6), 7900);
-  assert.equal(priceForGuests(10), 7900);
-  assert.equal(priceForGuests(11), 9900);
-  assert.equal(priceForGuests(16), 9900);
+test("prices: NZ$19.99 up to 10 guests, NZ$24.99 for 11 to 16", () => {
+  assert.equal(priceForGuests(6), 1999);
+  assert.equal(priceForGuests(10), 1999);
+  assert.equal(priceForGuests(11), 2499);
+  assert.equal(priceForGuests(16), 2499);
 });

@@ -2,22 +2,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { ENGINES } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
+import { PRICING } from "@/lib/site";
+import { homeGraphJsonLd } from "@/lib/structured-data";
+import JsonLd from "@/components/JsonLd";
 
 const STEPS = [
   {
     n: "01",
-    title: "Pick a story",
-    text: "A stormy bach, a backyard Christmas, a glamorous vineyard or a snowed-in ski lodge. Every one is an original mystery with a clue trail that always works.",
+    title: "Pick a Kiwi story",
+    text: "A stormy bach at Pūkeko Bay, backyard Christmas cricket, a twilight vineyard toast or a snowed-in Southern Alps lodge. Every story has a tested clue trail that always works.",
   },
   {
     n: "02",
     title: "Tell us about your guests",
-    text: "Names, photos, jobs, hobbies and the in-jokes only your family gets. Change the venue, the victim, the dress code and even who the killer is.",
+    text: "Names, photos, jobs, hobbies and the in-jokes only your whānau or mates get. Rename the bach or venue, the victim, the dress code and even choose who the killer is.",
   },
   {
     n: "03",
-    title: "Print and play",
-    text: "Your kit is written for your guests and emailed in minutes: invitations, character booklets, evidence, a newspaper starring your guests, and a host guide.",
+    title: "Print and play tonight",
+    text: "Your custom PDF kit is written for your guests and emailed within minutes: invitations, character booklets, round evidence, a local newspaper starring your guests, and a host guide.",
   },
 ];
 
@@ -34,24 +37,70 @@ const FEATURES = [
   { num: "I", title: "Your guests are the suspects", text: "Every character is a playful version of a real guest, so the jokes land and nobody has to pretend to be a stranger." },
   { num: "II", title: "Their faces on everything", text: "Guest photos go on invitations, name tags, character booklets and the front page of the local newspaper." },
   { num: "III", title: "Vote on what happens next", text: "Twice a night the group votes on where to search. Each choice opens a different envelope, and the mystery always stays solvable." },
-  { num: "IV", title: "Make it yours", text: "Rename the bach or venue, the victim and the town, add the family pet and what's for dinner, and choose the tone: cosy, classic or spooky." },
-  { num: "V", title: "Fair and solvable", text: "Each story is built on a fixed clue trail that we check for every guest count. Sharp guests can genuinely work it out." },
-  { num: "VI", title: "Instant and printable", text: "A PDF kit in your inbox within minutes of ordering. Print at home, in colour or black and white." },
+  { num: "IV", title: "Properly Aotearoa", text: "Set in familiar Kiwi places — baches, backyard pavlovas, vineyards and mountain lodges — and renameable to your own town or family bach." },
+  { num: "V", title: "Fair and solvable", text: "Each story is built on a fixed clue trail that we check for every guest count from 6 to 16. Sharp guests can genuinely work it out." },
+  { num: "VI", title: "Instant and printable", text: "A ready-to-print A4 PDF kit arrives in your inbox within minutes of ordering. Print at home, in colour or black and white." },
 ];
 
 const FAQ = [
-  { q: "How many people can play?", a: "Each story works for 6 to 16 guests. With 6, everyone is a main suspect. Extra guests get fun smaller roles with their own secrets and clues." },
-  { q: "How long does a game take?", a: "About 2 to 2.5 hours, including arrivals and the big reveal. It fits nicely around dinner." },
-  { q: "Is it gory or scary?", a: "No. The stories are funny and cosy, rated 16+. Even the spooky tone is candlelight and creaky floorboards, not gore." },
-  { q: "Does the host get to play?", a: "The host runs the night as the detective or narrator, and knows the solution. Everyone else plays a suspect." },
-  { q: "Can I choose who the killer is?", a: "Yes. Pick a guest, or let us choose at random. You can also protect guests (like the birthday person) from being the killer." },
-  { q: "What do you do with our photos?", a: "We only use them to make your kit. Photos and guest details are deleted automatically 30 days after your party. See our privacy policy." },
-  { q: "Is it printed and posted?", a: "Not yet. You get a printable PDF kit by email, so it's ready the same day." },
+  {
+    q: "How much does a personalised murder mystery kit cost in New Zealand?",
+    a: `A complete personalised PDF kit costs ${PRICING.standardLabel} for 6 to 10 guests, or ${PRICING.largeLabel} for 11 to 16 guests — one payment per party, around NZ$2 per guest, with unlimited home printing.`,
+  },
+  {
+    q: "How many people can play?",
+    a: "Each story works for 6 to 16 guests, plus one host who runs the evening as the detective or narrator. With 6 guests everyone is a main suspect; extra guests get fun smaller roles with their own secrets and clues.",
+  },
+  {
+    q: "How long does a game take?",
+    a: "About 2 to 2.5 hours, including arrivals, dinner-table mingling and the big reveal. It fits neatly around a roast dinner or backyard BBQ.",
+  },
+  {
+    q: "Is it gory or scary?",
+    a: "No. The stories are warm, funny and cosy, rated 16+. Even the spooky tone is candlelight, rain on the tin roof and creaky floorboards — never gore.",
+  },
+  {
+    q: "Does the host get to play?",
+    a: "The host runs the night as the detective or narrator, reads the opening and round scenes aloud, and holds the sealed solution. Everyone else plays a suspect.",
+  },
+  {
+    q: "Can I choose who the killer is?",
+    a: "Yes. Pick a specific guest, or let us choose at random. You can also protect guests (such as the birthday person or teens) from being cast as the killer.",
+  },
+  {
+    q: "Can we play anywhere in New Zealand or overseas?",
+    a: "Yes. Because it's delivered as a printable A4 PDF kit by email, you can print it at home anywhere in Aotearoa — from Auckland, Wellington and Christchurch to the family bach — or overseas.",
+  },
+  {
+    q: "What do you do with our photos?",
+    a: "We only use guest photos to build your PDF kit. Under the New Zealand Privacy Act 2020, all guest photos and personal details are deleted automatically 30 days after your party date.",
+  },
 ];
+
+function SilverFernAccent({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M5 20C5.5 13 9.5 6.8 18.5 4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6.4 16.5L3.5 14.8M8 13.4L5 11.4M10.2 10.6L7.4 8.4M13 8.1L10.7 5.8M15.8 6L14.2 3.8M8.6 15.8L11.6 16.6M10.5 12.6L13.6 13.1M13 9.8L16 10"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function Home() {
   return (
     <>
+      <JsonLd data={homeGraphJsonLd(STEPS, FAQ)} />
+
       {/* Hero */}
       <section className="velvet-surface relative overflow-hidden text-paper">
         <div className="pointer-events-none absolute inset-0 opacity-[0.11]">
@@ -63,19 +112,36 @@ export default function Home() {
             className="object-cover"
             loading="eager"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-plum-deeper via-plum-dark/85 to-plum-dark/70" />
+          <div className="absolute inset-0 bg-gradient-to-r from-pounamu-deeper via-pounamu-dark/88 to-pounamu-dark/70" />
         </div>
+
+        {/* Subtle botanical silver-fern watermark */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 240 240"
+          fill="none"
+          className="pointer-events-none absolute -right-10 -bottom-10 h-72 w-72 text-gold-light/[0.06]"
+        >
+          <path d="M30 220C45 140 95 75 210 30" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+          <path
+            d="M55 182L16 160M76 146L34 122M102 114L62 88M132 86L98 58M165 62L138 36M82 172L122 184M106 138L148 145M135 106L175 110M166 78L200 78"
+            stroke="currentColor"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+        </svg>
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:py-20 lg:grid-cols-[1.08fr_0.92fr] lg:py-24">
           <div>
-            <p className="text-xs font-bold tracking-[0.22em] text-gold-light uppercase">
-              Personalised murder mystery party kits · Aotearoa NZ
+            <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.22em] text-gold-light uppercase">
+              <SilverFernAccent className="h-4 w-4 text-gold-light" />
+              <span>Aotearoa New Zealand · Murder mystery party kits</span>
             </p>
             <h1 className="mt-4 font-display text-5xl leading-[1.06] tracking-[-0.015em] text-paper sm:text-6xl">
               Starring your family. Written in minutes.
             </h1>
             <p className="mt-6 max-w-xl font-serif text-lg leading-relaxed text-paper/85 sm:text-xl">
-              A murder mystery written around your real guests — their names, faces, jobs and the in-jokes only your crowd understands. Pick a story, tell us about everyone, and print your kit tonight.
+              A Kiwi murder mystery written around your real guests — their names, faces, jobs and the in-jokes only your crowd understands. Pick a story, tell us about everyone, and print your kit tonight.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link href="#stories" className="btn-gold">
@@ -85,7 +151,7 @@ export default function Home() {
                 How it works
               </Link>
             </div>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-paper/75">
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-paper/80">
               <a
                 href="/sample/sample-kit.pdf"
                 target="_blank"
@@ -93,10 +159,12 @@ export default function Home() {
               >
                 Download a free sample kit (PDF)
               </a>
-              <span aria-hidden="true" className="text-paper/30">
+              <span aria-hidden="true" className="hidden text-paper/35 sm:inline">
                 ·
               </span>
-              <span>6 to 16 guests · From NZ$79</span>
+              <span>
+                6 to 16 guests · From <strong className="text-paper">{PRICING.standardLabel}</strong>
+              </span>
             </div>
           </div>
 
@@ -107,7 +175,7 @@ export default function Home() {
               <p className="border-b-2 border-ink pb-1 text-center font-serif text-[10px] font-bold tracking-[0.18em] uppercase">
                 The Pūkeko Bay Chronicle
               </p>
-              <p className="mt-2 font-display text-sm leading-tight text-plum-dark">
+              <p className="mt-2 font-display text-sm leading-tight text-pounamu-dark">
                 STORM CUTS OFF BACH AFTER BOATSHED MYSTERY
               </p>
               <p className="mt-1.5 font-serif text-[11px] leading-snug text-muted">
@@ -131,11 +199,11 @@ export default function Home() {
             <div className="relative z-10 mx-auto max-w-sm rotate-1 rounded-lg border border-line bg-paper p-6 text-ink shadow-[0_28px_60px_-15px_rgba(0,0,0,0.65)] transition duration-500 group-hover:rotate-0">
               <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
                 <div>
-                  <p className="text-[11px] font-bold tracking-[0.2em] text-gold uppercase">Character booklet</p>
-                  <p className="mt-1.5 font-display text-2xl leading-tight text-plum sm:text-3xl">
+                  <p className="text-[11px] font-bold tracking-[0.2em] text-crimson uppercase">Character booklet</p>
+                  <p className="mt-1.5 font-display text-2xl leading-tight text-pounamu sm:text-3xl">
                     Aunty Sue Brightwater
                   </p>
-                  <p className="mt-1 font-serif text-sm italic text-plum/85">
+                  <p className="mt-1 font-serif text-sm italic text-pounamu/85">
                     Prize rose grower. Grammar police. Suspect.
                   </p>
                 </div>
@@ -154,7 +222,7 @@ export default function Home() {
               <p className="mt-4 text-sm leading-relaxed text-ink/85">
                 You and Des have feuded over the pōhutukawa for years, and everyone heard you threaten his precious charter boat with your secateurs...
               </p>
-              <div className="mt-4 rounded-md border border-gold/25 bg-plum-dark p-3.5 text-sm text-paper">
+              <div className="mt-4 rounded-md border border-gold/25 bg-pounamu-dark p-3.5 text-sm text-paper">
                 <span className="font-bold text-gold-light">Keep secret:</span> you were not where you said you were at 8:31 pm.
               </div>
             </div>
@@ -165,10 +233,13 @@ export default function Home() {
       {/* Choose Your Story — Illustrated 2x2 Editorial Gallery */}
       <section id="stories" className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
         <div className="max-w-2xl">
-          <p className="ornament-rule">The collection</p>
-          <h2 className="mt-3 font-display text-4xl tracking-[-0.01em] text-plum sm:text-5xl">Choose your story</h2>
+          <p className="ornament-rule">
+            <SilverFernAccent className="h-3.5 w-3.5 shrink-0 text-pounamu" />
+            <span>The Aotearoa collection</span>
+          </p>
+          <h2 className="mt-3 font-display text-4xl tracking-[-0.01em] text-pounamu sm:text-5xl">Choose your story</h2>
           <p className="mt-3 text-lg text-muted">
-            Four original whodunnits, each set somewhere a Kiwi crowd will recognise straight away. Every story adapts to 6 to 16 guests.
+            Four original whodunnits set in places a Kiwi crowd recognises straight away — from a stormy coastal bach to backyard Christmas cricket. Every story adapts cleanly to 6 to 16 guests.
           </p>
         </div>
 
@@ -179,9 +250,9 @@ export default function Home() {
               <Link
                 key={e.id}
                 href={`/stories/${e.id}`}
-                className="bookplate group flex flex-col transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_45px_-16px_rgba(38,15,32,0.3)]"
+                className="bookplate group flex flex-col transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_45px_-16px_rgba(15,41,33,0.3)]"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-plum-dark">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-pounamu-dark">
                   <Image
                     src={art.image}
                     alt={art.alt}
@@ -189,24 +260,24 @@ export default function Home() {
                     sizes="(max-width: 768px) 100vw, 50vw"
                     className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
                   />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-plum-deeper/80 via-plum-deeper/25 to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-pounamu-deeper/85 via-pounamu-deeper/30 to-transparent" />
                   <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold tracking-wider text-paper/95 uppercase sm:right-4 sm:bottom-3.5 sm:left-4 sm:text-xs">
-                    <span className="whitespace-nowrap rounded bg-plum-deeper/75 px-2.5 py-1 text-gold-light backdrop-blur-xs">
+                    <span className="whitespace-nowrap rounded bg-pounamu-deeper/80 px-2.5 py-1 text-gold-light backdrop-blur-xs">
                       {art.eyebrow}
                     </span>
-                    <span className="whitespace-nowrap rounded bg-plum-deeper/75 px-2.5 py-1 backdrop-blur-xs">
+                    <span className="whitespace-nowrap rounded bg-pounamu-deeper/80 px-2.5 py-1 backdrop-blur-xs">
                       {e.players.min}–{e.players.max} guests · {e.age_rating}
                     </span>
                   </div>
                 </div>
                 <div className="flex flex-1 flex-col p-6 sm:p-7">
-                  <h3 className="font-display text-3xl leading-tight text-plum transition group-hover:text-plum-dark">
+                  <h3 className="font-display text-3xl leading-tight text-pounamu transition group-hover:text-pounamu-dark">
                     {e.title}
                   </h3>
                   <p className="mt-3 flex-1 font-serif text-base leading-relaxed text-ink/85">{e.tagline}</p>
                   <div className="mt-5 flex items-center justify-between border-t border-line/80 pt-4 text-sm">
                     <span className="text-muted">Dress code: {art.dressHint}</span>
-                    <span className="shrink-0 pl-3 font-bold text-plum transition group-hover:translate-x-0.5">
+                    <span className="shrink-0 pl-3 font-bold text-pounamu transition group-hover:translate-x-0.5">
                       See story →
                     </span>
                   </div>
@@ -239,13 +310,13 @@ export default function Home() {
 
           <div>
             <p className="ornament-rule">From idea to dinner table</p>
-            <h2 className="mt-3 font-display text-4xl text-plum sm:text-5xl">How it works</h2>
+            <h2 className="mt-3 font-display text-4xl text-pounamu sm:text-5xl">How it works</h2>
             <ol className="mt-8 divide-y divide-line">
               {STEPS.map((s) => (
                 <li key={s.n} className="grid grid-cols-[3.25rem_1fr] gap-4 py-6 first:pt-0 last:pb-0">
                   <span className="font-display text-4xl leading-none text-gold">{s.n}</span>
                   <div>
-                    <h3 className="text-xl font-bold text-plum">{s.title}</h3>
+                    <h3 className="text-xl font-bold text-pounamu">{s.title}</h3>
                     <p className="mt-1.5 leading-relaxed text-muted">{s.text}</p>
                   </div>
                 </li>
@@ -263,7 +334,7 @@ export default function Home() {
               <p className="text-xs font-bold tracking-[0.22em] text-gold-light uppercase">Ready to print at home</p>
               <h2 className="mt-3 font-display text-4xl text-paper sm:text-5xl">Everything on the table</h2>
               <p className="mt-3 font-serif text-lg text-paper/80">
-                Print in colour or crisp black and white on ordinary A4 paper, pop the round clues into envelopes, and you&apos;re ready to host.
+                Print in colour or crisp black and white on ordinary A4 paper, pop the round clues into envelopes, and you&apos;re ready to host anywhere in New Zealand.
               </p>
             </div>
             <a href="/sample/sample-kit.pdf" target="_blank" className="btn-ghost-light">
@@ -304,17 +375,17 @@ export default function Home() {
       {/* Better than a box off the shelf */}
       <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
         <div className="max-w-2xl">
-          <p className="ornament-rule">Why hosts love it</p>
-          <h2 className="mt-3 font-display text-4xl text-plum sm:text-5xl">Better than a box off the shelf</h2>
+          <p className="ornament-rule">Why Kiwi hosts love it</p>
+          <h2 className="mt-3 font-display text-4xl text-pounamu sm:text-5xl">Better than a box off the shelf</h2>
         </div>
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="rounded-xl border border-line bg-white/85 p-7 shadow-[0_8px_24px_-14px_rgba(31,25,35,0.16)] transition duration-200 hover:-translate-y-0.5 hover:border-gold/50"
+              className="rounded-xl border border-line bg-white/85 p-7 shadow-[0_8px_24px_-14px_rgba(15,41,33,0.16)] transition duration-200 hover:-translate-y-0.5 hover:border-gold/55"
             >
-              <p className="font-serif text-sm font-bold tracking-[0.18em] text-gold">{f.num}</p>
-              <h3 className="mt-2.5 text-lg font-bold text-plum">{f.title}</h3>
+              <p className="font-serif text-sm font-bold tracking-[0.18em] text-crimson">{f.num}</p>
+              <h3 className="mt-2.5 text-lg font-bold text-pounamu">{f.title}</h3>
               <p className="mt-2 leading-relaxed text-muted">{f.text}</p>
             </div>
           ))}
@@ -322,28 +393,28 @@ export default function Home() {
       </section>
 
       {/* Simple Pricing */}
-      <section className="parchment-band border-y border-line/80 py-20">
+      <section id="pricing" className="parchment-band border-y border-line/80 py-20">
         <div className="mx-auto max-w-5xl px-5 text-center">
-          <p className="text-xs font-bold tracking-[0.22em] text-gold uppercase">One payment per party</p>
-          <h2 className="mt-2 font-display text-4xl text-plum sm:text-5xl">Simple pricing</h2>
+          <p className="text-xs font-bold tracking-[0.22em] text-crimson uppercase">One payment per party · About $2 a guest</p>
+          <h2 className="mt-2 font-display text-4xl text-pounamu sm:text-5xl">Simple Kiwi pricing</h2>
           <p className="mx-auto mt-3 max-w-xl text-muted">
-            Every kit includes all character booklets, invitations, evidence cards, local newspaper, name tags and host guide. Print as many copies as you need.
+            Every kit includes personalised character booklets, invitations, round evidence cards, a local newspaper, name tags and host guide. Print as many copies as you need.
           </p>
           <div className="mx-auto mt-10 grid max-w-2xl gap-6 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-paper p-8 text-left shadow-sm">
               <p className="text-xs font-bold tracking-[0.18em] text-gold uppercase">Standard party</p>
               <p className="mt-1 text-xl font-bold text-ink">6 to 10 guests</p>
-              <p className="mt-4 font-display text-5xl text-plum">NZ$79</p>
+              <p className="mt-4 font-display text-5xl text-pounamu">{PRICING.standardLabel}</p>
               <p className="mt-3 text-sm text-muted">Six main suspects plus up to four optional guests, each with their own secret and clue.</p>
               <Link href="#stories" className="btn mt-6 w-full">
                 Pick a story
               </Link>
             </div>
-            <div className="rounded-xl border border-plum/35 bg-plum-dark p-8 text-left text-paper shadow-lg">
+            <div className="rounded-xl border border-pounamu/40 bg-pounamu-dark p-8 text-left text-paper shadow-lg">
               <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">Big gathering</p>
               <p className="mt-1 text-xl font-bold text-paper">11 to 16 guests</p>
-              <p className="mt-4 font-display text-5xl text-gold-light">NZ$99</p>
-              <p className="mt-3 text-sm text-paper/75">Built for big family dinners and milestone birthdays — everyone gets a personalised role.</p>
+              <p className="mt-4 font-display text-5xl text-gold-light">{PRICING.largeLabel}</p>
+              <p className="mt-3 text-sm text-paper/78">Built for big family dinners, Christmas and milestone birthdays — everyone gets a personalised role.</p>
               <Link href="#stories" className="btn-gold mt-6 w-full">
                 Pick a story
               </Link>
@@ -355,13 +426,13 @@ export default function Home() {
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-5 py-20 sm:py-24">
         <p className="ornament-rule">Common questions</p>
-        <h2 className="mt-3 font-display text-4xl text-plum sm:text-5xl">Questions</h2>
+        <h2 className="mt-3 font-display text-4xl text-pounamu sm:text-5xl">Questions</h2>
         <div className="mt-8 divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
             <details key={f.q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold text-ink transition hover:text-plum">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold text-ink transition hover:text-pounamu">
                 <span>{f.q}</span>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-lg leading-none text-gold transition duration-200 group-open:rotate-45 group-open:border-plum group-open:text-plum">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-lg leading-none text-gold transition duration-200 group-open:rotate-45 group-open:border-pounamu group-open:text-pounamu">
                   +
                 </span>
               </summary>

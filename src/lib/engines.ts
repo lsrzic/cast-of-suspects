@@ -83,6 +83,6 @@ export function hasUnfilledPlaceholder(text: string): boolean {
 }
 
 export function priceForGuests(n: number): number {
-  // NZ$ cents
-  return n <= 10 ? 7900 : 9900;
+  // NZ$ cents: NZ$19.99 for 6–10 guests, NZ$24.99 for 11–16 guests
+  return n <= 10 ? 1999 : 2499;
 }

@@ -13,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/stories/[id]/create">): Promise<Metadata> {
   const { id } = await props.params;
   const e = getEngine(id);
-  return e ? { title: `Personalise ${e.title}` } : {};
+  return e ? { title: `Personalise ${e.title}`, robots: { index: false, follow: true } } : {};
 }
 
 export default async function CreatePage(props: PageProps<"/stories/[id]/create">) {
