@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl();
-  const disallowed = ["/admin", "/api/", "/kit/"];
+  const disallowed = ["/admin", "/api/", "/kit/", "/designs"];
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: disallowed },
