@@ -102,3 +102,12 @@ body {
 .prose-legal ul {
   @apply list-disc pl-6;
 }
+
+/* Design option previews render their own nav and footer, so hide the live site chrome there */
+body:has(.design-option) > header,
+body:has(.design-option) > footer {
+  display: none;
+}
+body:has(.design-option) {
+  background-image: none;
+}
