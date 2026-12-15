@@ -1,31 +1,30 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import Link from "next/link";
 import { ENGINES } from "@/lib/engines";
 import { SITE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const display = localFont({
-  src: "../fonts/AbrilFatface-Regular.ttf",
+// Pōhutukawa Summer type: DM Serif Display headings with DM Sans for editorial and body text
+const display = DM_Serif_Display({
+  weight: "400",
+  subsets: ["latin", "latin-ext"],
   variable: "--font-display",
   display: "swap",
 });
 
-const editorial = localFont({
-  src: [
-    { path: "../fonts/PT_Serif-Web-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../fonts/PT_Serif-Web-Bold.ttf", weight: "700", style: "normal" },
-  ],
+const editorial = DM_Sans({
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-editorial",
   display: "swap",
 });
 
-const body = localFont({
-  src: [
-    { path: "../fonts/PT_Sans-Web-Regular.ttf", weight: "400", style: "normal" },
-    { path: "../fonts/PT_Sans-Web-Italic.ttf", weight: "400", style: "italic" },
-    { path: "../fonts/PT_Sans-Web-Bold.ttf", weight: "700", style: "normal" },
-  ],
+const body = DM_Sans({
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-body",
   display: "swap",
 });
