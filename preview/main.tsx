@@ -1,4 +1,4 @@
-// In-browser preview of the Cast of Suspects site.
+// In-browser preview of the WHODUNNIT? site.
 // Pages are the real server-rendered HTML, the order form is the real component,
 // casting uses the real rules. Payment and AI writing are simulated.
 import { createRoot } from "react-dom/client";
@@ -139,7 +139,7 @@ function Pay({ order }: { order: Order }) {
   return (
     <div className="mx-auto max-w-md px-5 py-14">
       <div className="rounded-lg border border-line bg-white p-6 shadow-sm">
-        <p className="text-sm text-muted">Cast of Suspects</p>
+        <p className="text-sm text-muted">WHODUNNIT?</p>
         <p className="mt-1 font-display text-4xl text-plum">NZ${price}.00</p>
         <p className="mt-1 text-sm">{getEngine(order.engine.id)!.title} · {order.guests.length} guests</p>
         <div className="mt-6 rounded-md bg-paper p-4 text-sm">
@@ -442,7 +442,7 @@ function App() {
   return (
     <>
       <div className="preview-bar">
-        Preview of the Cast of Suspects website. Try ordering a kit: no real payment is taken, and the AI writing is simulated.
+        Preview of the WHODUNNIT? website. Try ordering a kit: no real payment is taken, and the AI writing is simulated.
       </div>
       <div dangerouslySetInnerHTML={{ __html: c.header }} />
       <main className="flex-1">

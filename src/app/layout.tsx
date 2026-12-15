@@ -33,8 +33,8 @@ const base = siteUrl();
 
 export const metadata: Metadata = {
   title: {
-    default: "Cast of Suspects: personalised New Zealand murder mystery party games",
-    template: "%s · Cast of Suspects",
+    default: "WHODUNNIT? The Great Kiwi Murder Mystery · Personalised murder mystery party games",
+    template: "%s · WHODUNNIT?",
   },
   description:
     "Personalised murder mystery dinner party kits written around your real guests: their names, photos, jobs and in-jokes. Made in Aotearoa New Zealand, from NZ$19.99, ready to print in minutes.",
@@ -53,13 +53,13 @@ export const metadata: Metadata = {
     locale: "en_NZ",
     siteName: SITE.brand,
     url: base,
-    title: "Cast of Suspects: personalised New Zealand murder mystery party games",
+    title: "WHODUNNIT? The Great Kiwi Murder Mystery",
     description:
       "Murder mystery party kits written around your real guests: their names, faces, jobs and family in-jokes. Made in Aotearoa New Zealand, from NZ$19.99.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cast of Suspects: personalised NZ murder mystery party games",
+    title: "WHODUNNIT? The Great Kiwi Murder Mystery",
     description:
       "Personalised printable murder mystery kits starring your family and mates. Made in Aotearoa New Zealand, from NZ$19.99.",
   },
@@ -108,8 +108,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="Main navigation" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5">
             <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
               <BrandCrest />
-              <span className="whitespace-nowrap font-display text-xl tracking-[-0.01em] text-pounamu transition group-hover:text-pounamu-dark sm:text-2xl">
-                Cast of Suspects
+              <span className="flex flex-col leading-none">
+                <span className="whitespace-nowrap font-display text-xl tracking-[0.02em] text-pounamu transition group-hover:text-pounamu-dark sm:text-2xl">
+                  {SITE.brand}
+                </span>
+                <span className="mt-1 hidden whitespace-nowrap text-[0.7rem] font-bold tracking-[0.14em] text-ink/60 uppercase sm:block">
+                  {SITE.tagline}
+                </span>
               </span>
             </Link>
             <div className="flex items-center gap-5 text-sm font-bold text-ink/85 sm:gap-7">
@@ -140,7 +145,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="sm:col-span-2 lg:col-span-1">
               <div className="flex items-center gap-2.5">
                 <BrandCrest />
-                <p className="font-display text-2xl text-paper">Cast of Suspects</p>
+                <div>
+                  <p className="font-display text-2xl tracking-[0.02em] text-paper">{SITE.brand}</p>
+                  <p className="mt-1 text-xs font-bold tracking-[0.14em] text-gold-light uppercase">{SITE.tagline}</p>
+                </div>
               </div>
               <p className="mt-3 leading-relaxed text-paper/72">
                 Personalised murder mystery dinner party kits, written around your real guests. Made in Aotearoa New Zealand.

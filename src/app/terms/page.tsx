@@ -11,7 +11,7 @@ export default function Terms() {
 
       <h2>Who we are</h2>
       <p>
-        {SITE.brand} is run by {SITE.legalName}
+        {SITE.brandInText} is run by {SITE.legalName}
         {SITE.nzbn ? ` (NZBN ${SITE.nzbn})` : ""}, based in {SITE.location}. You can contact us at {SITE.email}.
       </p>
 

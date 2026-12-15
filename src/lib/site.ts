@@ -10,7 +10,7 @@ export function siteUrl(): string {
   const preview = process.env.VERCEL_URL?.trim();
   if (preview) return `https://${preview.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
 
-  if (process.env.NODE_ENV === "production") return "https://cast-of-suspects.vercel.app";
+  if (process.env.NODE_ENV === "production") return "https://whodunnit.nz";
   return "http://localhost:3000";
 }
 
@@ -23,10 +23,14 @@ export const PRICING = {
 } as const;
 
 export const SITE = {
-  brand: "Cast of Suspects",
-  legalName: process.env.BUSINESS_LEGAL_NAME?.trim() || "Cast of Suspects",
+  /** The wordmark, as it appears in the logo, titles and headings. */
+  brand: "WHODUNNIT?",
+  /** The same name in sentence case, for use inside running text. */
+  brandInText: "Whodunnit?",
+  tagline: "The Great Kiwi Murder Mystery",
+  legalName: process.env.BUSINESS_LEGAL_NAME?.trim() || "Whodunnit?",
   nzbn: process.env.BUSINESS_NZBN?.trim() || "",
-  email: process.env.SUPPORT_EMAIL?.trim() || "hello@castofsuspects.co.nz",
+  email: process.env.SUPPORT_EMAIL?.trim() || "kits@whodunnit.nz",
   location: process.env.BUSINESS_LOCATION?.trim() || "Aotearoa New Zealand",
   updated: "14 December 2026",
 };

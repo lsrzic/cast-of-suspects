@@ -35,7 +35,7 @@ export async function generateMetadata(props: PageProps<"/stories/[id]">): Promi
     },
     twitter: {
       card: "summary_large_image",
-      title: `${e.title} · Cast of Suspects`,
+      title: `${e.title} · WHODUNNIT?`,
       description: e.tagline,
       images: [art.image],
     },

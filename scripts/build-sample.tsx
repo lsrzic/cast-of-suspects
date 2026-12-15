@@ -53,12 +53,12 @@ async function main() {
   const shown = characters.find((x) => x.guest_id === sample.show_guest)!;
 
   const doc = (
-    <Document title="Cast of Suspects: sample kit">
+    <Document title="WHODUNNIT? The Great Kiwi Murder Mystery: sample kit">
       <Page size="A4" style={[s.page, { paddingTop: 60 }]}>
         <View style={{ position: "absolute", top: 34, right: 30 }}>
           <Sprig size={190} opacity={0.9} />
         </View>
-        <Text style={[s.kicker, { marginTop: 90 }]}>Cast of Suspects · free sample</Text>
+        <Text style={[s.kicker, { marginTop: 90 }]}>WHODUNNIT? · free sample</Text>
         <Text style={[s.h1, { fontSize: 44 }]}>{v.title}</Text>
         <Text style={[s.lede, { fontSize: 13, maxWidth: 400, marginTop: 6 }]}>
           A few pages from a real kit, written for an example family of six. Your kit is written around your own guests, with their

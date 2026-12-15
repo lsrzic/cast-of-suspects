@@ -65,7 +65,7 @@ export function homeGraphJsonLd(
       },
       {
         "@type": "HowTo",
-        name: "How to host a personalised Cast of Suspects murder mystery dinner party",
+        name: "How to host a personalised Whodunnit? murder mystery dinner party",
         description: "Pick a Kiwi murder mystery story, enter details about your 6 to 16 guests, and print your custom PDF kit in minutes.",
         totalTime: "PT15M",
         step: steps.map((s, idx) => ({
