@@ -2,22 +2,22 @@
 
 /* Colours are emitted as CSS variables (not inlined) so a palette can be swapped by overriding them */
 @theme {
-  /* Aotearoa New Zealand palette: Pounamu bush green, Kōwhai gold, Pōhutukawa crimson, Coastal sand */
-  --color-pounamu: #183d31;
-  --color-pounamu-dark: #0f2921;
-  --color-pounamu-deeper: #091a14;
+  /* Pōhutukawa Summer palette: bush green, kōwhai yellow, pōhutukawa red, warm summer paper */
+  --color-pounamu: #1d4a35;
+  --color-pounamu-dark: #143826;
+  --color-pounamu-deeper: #0b2419;
   /* Legacy aliases kept in sync so every page (including legal & admin) inherits the Kiwi palette */
-  --color-plum: #183d31;
-  --color-plum-dark: #0f2921;
-  --color-plum-deeper: #091a14;
-  --color-gold: #b58222;
-  --color-gold-light: #e5be67;
-  --color-crimson: #9e2a2b;
-  --color-paper: #faf6ee;
-  --color-paper-deep: #f0e8d7;
-  --color-ink: #17201c;
-  --color-muted: #56615b;
-  --color-line: #dcd2be;
+  --color-plum: #1d4a35;
+  --color-plum-dark: #143826;
+  --color-plum-deeper: #0b2419;
+  --color-gold: #c98f0a;
+  --color-gold-light: #f3b61f;
+  --color-crimson: #c8102e;
+  --color-paper: #fbf7ee;
+  --color-paper-deep: #f4ead2;
+  --color-ink: #16221b;
+  --color-muted: #52605a;
+  --color-line: #e2d6b8;
 }
 
 @theme inline {
@@ -38,13 +38,60 @@ body {
     radial-gradient(circle at 86% 28%, rgba(24, 61, 49, 0.055), transparent 44%);
 }
 
-/* Deep Aotearoa bush-twilight surface with warm bach-lantern glow */
+/* Deep bush-green surface with a kōwhai glow, a pōhutukawa-red warmth and soft pōhutukawa branches */
 .velvet-surface {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background-color: var(--color-pounamu-dark);
   background-image:
-    radial-gradient(ellipse 74% 64% at 78% 36%, rgba(229, 190, 103, 0.16), transparent 68%),
-    radial-gradient(ellipse 64% 74% at 14% 86%, rgba(33, 86, 68, 0.48), transparent 70%),
-    linear-gradient(180deg, #123026 0%, #0a1c16 100%);
+    radial-gradient(ellipse 70% 60% at 80% 30%, rgba(243, 182, 31, 0.18), transparent 66%),
+    radial-gradient(ellipse 55% 60% at 8% 92%, rgba(200, 16, 46, 0.22), transparent 70%),
+    linear-gradient(180deg, #17402d 0%, #0b2419 100%);
+}
+.velvet-surface > div:not(.absolute) {
+  position: relative;
+  z-index: 2;
+}
+.velvet-surface::before,
+.velvet-surface::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  aspect-ratio: 9 / 7;
+  background: url("/images/pohutukawa-branch.svg") no-repeat center / contain;
+}
+.velvet-surface::after {
+  width: min(760px, 62vw);
+  right: -90px;
+  top: -70px;
+  opacity: 0.3;
+  transform: scaleY(-1) rotate(-8deg);
+}
+.velvet-surface::before {
+  width: min(520px, 48vw);
+  left: -150px;
+  bottom: -120px;
+  opacity: 0.14;
+  transform: scaleX(-1) rotate(12deg);
+}
+
+/* A whisper of blossom behind the homepage story gallery */
+#stories {
+  position: relative;
+}
+#stories::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(520px, 70vw);
+  aspect-ratio: 9 / 7;
+  right: 0;
+  top: 20px;
+  opacity: 0.1;
+  background: url("/images/pohutukawa-branch.svg") no-repeat center / contain;
 }
 
 .parchment-band {
@@ -105,13 +152,4 @@ body {
 }
 .prose-legal ul {
   @apply list-disc pl-6;
-}
-
-/* Design option previews render their own nav and footer, so hide the live site chrome there */
-body:has(.design-option) > header,
-body:has(.design-option) > footer {
-  display: none;
-}
-body:has(.design-option) {
-  background-image: none;
 }
