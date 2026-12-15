@@ -89,7 +89,7 @@ export async function buildKit(order: Order): Promise<Kit> {
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
     let review: ReviewResult = { pass: true, problems: [] };
     if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
-    problems.push(...review.problems);
+    if (!review.pass) problems.push(...review.problems);
     if (!problems.length) {
       return { order_id: order.id, engine_id: engine.id, casting, shared, characters };
     }

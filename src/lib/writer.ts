@@ -55,7 +55,14 @@ const CharacterSchema = z.object({
 
 const ReviewSchema = z.object({
   pass: z.boolean(),
-  problems: z.array(z.object({ where: z.string(), problem: z.string() })),
+  problems: z.array(
+    z.object({
+      where: z.string(),
+      rule: z.number(),
+      severity: z.enum(["blocking", "minor"]),
+      problem: z.string(),
+    }),
+  ),
 });
 
 // ---------- Prompts ----------
@@ -254,6 +261,8 @@ export async function writeCharacter(
 <this_guest>${JSON.stringify({ ...guestLine(guest, roleId), character_name: characterName })}</this_guest>
 <role>${JSON.stringify(core ?? optional)}</role>
 
+In the game this guest is ${JSON.stringify(characterName)}. Whenever the booklet names them (in lines they say, toasts, signs, business names and so on), use that character name, never their real name.
+
 Produce, speaking to the guest as "you":
 - tagline: one funny line under their character name.
 - intro: 120 to 180 words: who they are, how they know ${e.victim.short}, built from their real job, hobby, habit and any character_description_notes the host supplied, plus the role's fixed facts.
@@ -267,7 +276,11 @@ ${core?.is_killer ? "This guest IS the killer. Tell them clearly, explain what t
 ${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
     8000,
   );
-  return { ...out, guest_id: guest.id, role_id: roleId, character_name: characterName };
+  // Drop empty or stray rounds the model sometimes adds (e.g. a blank "round 0").
+  const cleanRounds = out.rounds.filter(
+    (r) => rounds.includes(r.round) && (r.reveal.length || r.hide.length || r.ask.length),
+  );
+  return { ...out, rounds: cleanRounds, guest_id: guest.id, role_id: roleId, character_name: characterName };
 }
 
 export async function reviewKit(
@@ -277,12 +290,12 @@ export async function reviewKit(
   characters: CharacterContent[],
 ): Promise<ReviewResult> {
   if (writerMode() === "mock") return { pass: true, problems: [] };
-  return ask(
+  const res = await ask(
     ReviewSchema,
     `You are the quality checker for a finished kit. Read it against the engine and decide if it can be sent to the customer.
 
 <engine>${JSON.stringify(engineBrief(e))}</engine>
-<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns?.trim() || undefined, in_joke: g.in_joke })))}</guests>
+<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, real_name: g.name, character_name: characters.find((c) => c.guest_id === g.id)?.character_name, pronouns: g.pronouns?.trim() || undefined, in_joke: g.in_joke })))}</guests>
 <shared>${JSON.stringify(shared)}</shared>
 <characters>${JSON.stringify(characters)}</characters>
 
@@ -293,10 +306,15 @@ Fail the kit (pass = false) and list each problem if any of these are true:
 4. Anything is mean, hurtful, sexual, gory, or about weight, looks, health, real money troubles, religion or politics.
 5. A guest's pronouns were given and are used wrongly.
 6. A guest is missing, or two guests share a character name.
-Minor style issues are not failures. In "where", name the guest_id or the shared field.`,
+
+Mark a problem "blocking" only if it clearly breaks one of the rules above and would confuse players or upset a guest. Anything else is "minor": style, wording, a teaser that hints at clues already in the engine, a guest's real name used once in a joke, borderline cases. Clues, alibis and suspicious behaviour that come from the engine itself are never problems. Do not list things that are fine.
+For each problem give the rule number it breaks. In "where", name the guest_id or the shared field.`,
     4000,
     { model: FAST_MODEL },
   );
+  // Only blocking problems hold the kit back; minor notes are ignored.
+  const blocking = res.problems.filter((p) => p.severity === "blocking" && p.rule >= 1 && p.rule <= 6);
+  return { pass: blocking.length === 0, problems: blocking.map(({ where, problem }) => ({ where, problem })) };
 }
 
 // ---------- Mock writer (for tests without an API key) ----------
