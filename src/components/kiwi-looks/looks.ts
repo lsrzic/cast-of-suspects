@@ -81,7 +81,7 @@ export const LOOKS: Look[] = [
   {
     slug: "pohutukawa",
     name: "Pōhutukawa Summer",
-    summary: "Kiwi Christmas: deep bush green with bright kōwhai yellow and pōhutukawa red. Softer, friendlier headings.",
+    summary: "Kiwi Christmas: deep bush green, bright kōwhai yellow and pōhutukawa red, soft pōhutukawa branches in the banners and friendlier headings.",
     fontNames: "Fraunces + Newsreader + Figtree",
     swatches: ["#1d4a35", "#f3b61f", "#c8102e", "#fbf7ee"],
     vars: {
@@ -92,7 +92,17 @@ export const LOOKS: Look[] = [
     },
     velvet:
       "radial-gradient(ellipse 70% 60% at 80% 30%, rgba(243,182,31,0.18), transparent 66%), radial-gradient(ellipse 55% 60% at 8% 92%, rgba(200,16,46,0.22), transparent 70%), linear-gradient(180deg, #17402d 0%, #0b2419 100%)",
-    extra: ".font-display{font-weight:700;letter-spacing:-0.02em}",
+    extra: [
+      ".font-display{font-weight:700;letter-spacing:-0.02em}",
+      // Soft pōhutukawa branches drifting into the dark bands, behind the content
+      ".velvet-surface{position:relative;overflow:hidden;isolation:isolate}.velvet-surface>div:not(.absolute){position:relative;z-index:2}",
+      ".velvet-surface::after,.velvet-surface::before{content:'';position:absolute;pointer-events:none;z-index:1;background:url(/images/pohutukawa-branch.svg) no-repeat center/contain}",
+      ".velvet-surface::after{width:min(760px,62vw);aspect-ratio:9/7;right:-90px;top:-70px;opacity:.3;transform:scaleY(-1) rotate(-8deg)}",
+      ".velvet-surface::before{width:min(520px,48vw);aspect-ratio:9/7;left:-150px;bottom:-120px;opacity:.14;transform:scaleX(-1) rotate(12deg)}",
+      // and a whisper of blossom behind the story gallery
+      "#stories{position:relative}",
+      "#stories::before{content:'';position:absolute;pointer-events:none;z-index:-1;width:520px;aspect-ratio:9/7;right:-60px;top:20px;opacity:.1;background:url(/images/pohutukawa-branch.svg) no-repeat center/contain}",
+    ].join(""),
   },
   {
     slug: "tasman",
