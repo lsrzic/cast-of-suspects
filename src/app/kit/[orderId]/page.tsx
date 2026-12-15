@@ -72,7 +72,8 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     return (
       <>
         <AutoRefresh seconds={4} />
-        {banner}
+        {/* No big picture here, so the progress and cast are visible without scrolling. */}
+        {shouldClearDraft && <ClearDraft storyId={order.story_id} />}
         <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you!</p>
         <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing {title}</h1>
         <p className="mt-4 leading-relaxed">

@@ -26,8 +26,9 @@ export async function processOrder(orderId: string): Promise<Order> {
     progress.report({ step: "printing" });
     await progress.flush();
     const files = await renderAndStore(order, kit);
-    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered" });
+    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered", error: kit.review_notes });
     await sendKitEmail(order);
+    if (kit.review_notes) await sendAdminAlert(order, `Delivered, but please check: ${kit.review_notes}`).catch(() => undefined);
     return order;
   } catch (err) {
     await progress.flush(); // so a late progress write can't overwrite the status below
@@ -109,7 +110,7 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
         ? writeShared(engine, order.customisation, order.guests, casting, names, feedback.get("shared"))
         : Promise.resolve(null),
       mapLimit(toWrite, async (g) => {
-        const ch = await writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id));
+        const ch = await writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id), names.find((n) => n.guest_id === g.id)?.extras);
         if (round === 0) {
           const i = cast.findIndex((x) => x.guest_id === g.id);
           if (i >= 0) cast[i] = { ...cast[i], tagline: ch.tagline };
@@ -126,10 +127,13 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
     let review: ReviewResult = { pass: true, problems: [] };
     if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
-    if (!review.pass) problems.push(...review.problems);
-    if (!problems.length) {
-      return { order_id: order.id, engine_id: engine.id, casting, shared, characters };
+    if (!problems.length && (review.pass || round === 1)) {
+      // After the rewrite, notes from the AI checker alone don't hold the kit back:
+      // the structural checks passed, so the customer gets it and a person reviews the notes.
+      const review_notes = review.pass ? undefined : review.problems.map((p) => `${p.where}: ${p.problem}`).join(" | ").slice(0, 1500);
+      return { order_id: order.id, engine_id: engine.id, casting, shared, characters, review_notes };
     }
+    problems.push(...review.problems);
     feedback = groupProblems(problems, order.guests);
     report({ step: "polishing" });
   }

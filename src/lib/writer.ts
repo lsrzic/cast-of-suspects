@@ -19,6 +19,7 @@ export const FAST_MODEL = "claude-sonnet-5-5";
 
 const NamesSchema = z.object({
   names: z.array(z.object({ guest_id: z.string(), character_name: z.string() })),
+  extras: z.array(z.object({ guest_id: z.string(), key: z.string(), value: z.string() })),
 });
 
 const SharedSchema = z.object({
@@ -175,12 +176,15 @@ export function writerMode(): "claude" | "mock" {
 
 // ---------- Public API ----------
 
-export type CharacterNames = { guest_id: string; character_name: string }[];
+export type CharacterNames = { guest_id: string; character_name: string; extras?: { key: string; value: string }[] }[];
 
 /** Picks every guest's character name first, so the shared scenes and each booklet can be written in parallel with the same names. */
 export async function writeNames(e: Engine, c: Customisation, guests: GuestInput[], casting: Casting): Promise<CharacterNames> {
   if (writerMode() === "mock") return mockShared(e, guests).names;
   const roleOf = (g: GuestInput) => casting.assignments[g.id];
+  const slotsFor = (g: GuestInput) =>
+    e.core_roles.find((r) => r.id === roleOf(g))?.slot_rules ?? {};
+  const slots = guests.flatMap((g) => Object.entries(slotsFor(g)).map(([key, rule]) => ({ guest_id: g.id, key, rule })));
   const out = await ask(
     NamesSchema,
     `Choose a character name for each guest in this kit.
@@ -190,7 +194,8 @@ export async function writeNames(e: Engine, c: Customisation, guests: GuestInput
 <tone>${TONE[c.tone]}</tone>
 <guests>${JSON.stringify(guests.map((g) => guestLine(g, roleOf(g))))}</guests>
 
-For every guest, return exactly one name. If a guest has a preferred_character_name, use it verbatim. Otherwise keep the guest's real first name and add an invented surname that suits them and their role (a short nickname in quotes is fine). Every name must be different.`,
+For every guest, return exactly one name. If a guest has a preferred_character_name, use it verbatim. Otherwise keep the guest's real first name and add an invented surname that suits them and their role (a short nickname in quotes is fine). Every name must be different.
+${slots.length ? `\nAlso fill in these story details, one value each, following the rule (they will be used everywhere in the kit, so keep them short and specific):\n${JSON.stringify(slots)}` : "Return an empty extras list."}`,
     2000,
     { model: FAST_MODEL, effort: "low" },
   );
@@ -198,6 +203,9 @@ For every guest, return exactly one name. If a guest has a preferred_character_n
   return guests.map((g) => ({
     guest_id: g.id,
     character_name: g.character_name?.trim() || out.names.find((n) => n.guest_id === g.id)?.character_name?.trim() || g.name,
+    extras: (out.extras ?? [])
+      .filter((x) => x.guest_id === g.id && x.key in slotsFor(g) && x.value.trim())
+      .map(({ key, value }) => ({ key, value: value.trim() })),
   }));
 }
 
@@ -219,8 +227,9 @@ export async function writeShared(
 <engine>${JSON.stringify(engineBrief(e))}</engine>
 <customisation>${JSON.stringify(customBrief(c))}</customisation>
 <tone>${TONE[c.tone]}</tone>
-<guests>${JSON.stringify(guests.map((g) => ({ ...guestLine(g, roleOf(g)), character_name: nameOf(g) })))}</guests>
+<guests>${JSON.stringify(guests.map((g) => ({ ...guestLine(g, roleOf(g)), character_name: nameOf(g), fixed_details: names.find((n) => n.guest_id === g.id)?.extras?.length ? names.find((n) => n.guest_id === g.id)?.extras : undefined })))}</guests>
 
+Some guests have fixed_details (such as an alias or a company name). Use those values exactly whenever they come up.
 Every guest already has a character_name. Whenever you mention a guest, use their character_name exactly as given (or just their first name). Never invent a different surname or nickname for a guest.
 
 Produce:
@@ -245,6 +254,7 @@ export async function writeCharacter(
   characterName: string,
   allNames: { guest_id: string; character_name: string; role: string }[],
   feedback?: string,
+  fixedExtras: { key: string; value: string }[] = [],
 ): Promise<CharacterContent> {
   const core = e.core_roles.find((r) => r.id === roleId);
   const optional = e.optional_roles.find((r) => r.id === roleId);
@@ -261,7 +271,7 @@ export async function writeCharacter(
 <this_guest>${JSON.stringify({ ...guestLine(guest, roleId), character_name: characterName })}</this_guest>
 <role>${JSON.stringify(core ?? optional)}</role>
 
-In the game this guest is ${JSON.stringify(characterName)}. Whenever the booklet names them (in lines they say, toasts, signs, business names and so on), use that character name, never their real name.
+${fixedExtras.length ? `These story details are already fixed. Use them exactly, and return them unchanged in extras: ${JSON.stringify(fixedExtras)}\n` : ""}In the game this guest is ${JSON.stringify(characterName)}. Whenever the booklet names them (in lines they say, toasts, signs, business names and so on), use that character name, never their real name.
 
 Produce, speaking to the guest as "you":
 - tagline: one funny line under their character name.
@@ -280,7 +290,8 @@ ${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${
   const cleanRounds = out.rounds.filter(
     (r) => rounds.includes(r.round) && (r.reveal.length || r.hide.length || r.ask.length),
   );
-  return { ...out, rounds: cleanRounds, guest_id: guest.id, role_id: roleId, character_name: characterName };
+  const extras = [...fixedExtras, ...out.extras.filter((x) => !fixedExtras.some((f) => f.key === x.key))];
+  return { ...out, extras, rounds: cleanRounds, guest_id: guest.id, role_id: roleId, character_name: characterName };
 }
 
 export async function reviewKit(
@@ -308,6 +319,7 @@ Fail the kit (pass = false) and list each problem if any of these are true:
 6. A guest is missing, or two guests share a character name.
 
 Mark a problem "blocking" only if it clearly breaks one of the rules above and would confuse players or upset a guest. Anything else is "minor": style, wording, a teaser that hints at clues already in the engine, a guest's real name used once in a joke, borderline cases. Clues, alibis and suspicious behaviour that come from the engine itself are never problems. Do not list things that are fine.
+Write each "problem" as one or two plain sentences stating only the problem and the fix. Don't think aloud, and don't include things you checked and found fine.
 For each problem give the rule number it breaks. In "where", name the guest_id or the shared field.`,
     4000,
     { model: FAST_MODEL },

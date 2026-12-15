@@ -226,6 +226,9 @@ export interface Kit {
   casting: Casting;
   shared: SharedContent;
   characters: CharacterContent[];
+  // Set when the AI checker still had notes after the rewrite. The kit is
+  // structurally sound, so it is delivered and a person is told to look.
+  review_notes?: string;
 }
 
 export interface ReviewResult {
