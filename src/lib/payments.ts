@@ -20,6 +20,7 @@ export async function createCheckout(order: Order): Promise<{ url: string; sessi
   const base = siteUrl();
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
+    allow_promotion_codes: true,
     customer_email: order.email,
     client_reference_id: order.id,
     metadata: { order_id: order.id },
