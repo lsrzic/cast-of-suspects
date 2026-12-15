@@ -9,6 +9,7 @@ import { resolveEngine } from "@/lib/engines";
 import { downloadToken } from "@/lib/email";
 import { processOrder } from "@/lib/pipeline";
 import type { Order } from "@/lib/types";
+import { blockingGaps } from "@/lib/readiness";
 
 export const maxDuration = 300;
 
@@ -16,6 +17,15 @@ const MAX_PHOTO_BYTES = 600_000;
 
 /** Creates an order from the form, saves photos, and returns where to pay. */
 export async function POST(request: Request) {
+  const gaps = blockingGaps();
+  if (gaps.length) {
+    console.error(`Orders paused, missing: ${gaps.join("; ")}`);
+    return Response.json(
+      { error: "We're putting the finishing touches on the shop and aren't taking orders just yet. Please check back soon!" },
+      { status: 503 },
+    );
+  }
+
   const form = await request.formData();
   const raw = form.get("order");
   if (typeof raw !== "string") return Response.json({ error: "Missing order" }, { status: 400 });

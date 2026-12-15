@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
 import { kitUrl } from "@/lib/email";
+import { launchReadiness } from "@/lib/readiness";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -45,6 +46,15 @@ async function Orders({ searchParams }: Pick<PageProps<"/admin">, "searchParams"
 
   return (
     <>
+      <h2 className="font-display text-2xl text-plum">Launch checklist</h2>
+      <ul className="mt-2 mb-8 space-y-1 text-sm">
+        {launchReadiness().map((i) => (
+          <li key={i.key} className={i.ok ? "text-green-800" : i.blocking ? "font-bold text-red-700" : "text-muted"}>
+            {i.ok ? "✓" : "✗"} {i.label}
+            {!i.ok && i.blocking ? " (needed before orders open)" : ""}
+          </li>
+        ))}
+      </ul>
       <h1 className="font-display text-4xl text-plum">Orders</h1>
       <p className="mt-2 text-muted">
         {orders.filter((o) => o.status === "delivered").length} delivered · {attention.length} need attention ·{" "}
