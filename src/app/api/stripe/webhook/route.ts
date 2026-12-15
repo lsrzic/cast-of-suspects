@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderId = session.metadata?.order_id;
-    if (orderId && session.payment_status === "paid") {
+    // "no_payment_required" covers orders made free by a 100% promotion code.
+    if (orderId && (session.payment_status === "paid" || session.payment_status === "no_payment_required")) {
       const order = await store.getOrder(orderId);
       if (order && order.status === "pending_payment") {
         await store.updateOrder(orderId, { status: "paid", amount_cents: session.amount_total ?? order.amount_cents });
