@@ -162,6 +162,7 @@ export interface Order {
   review_request_sent?: boolean;
   personal_data_deleted?: boolean;
   progress?: KitProgress;
+  email_sent?: boolean; // true once the kit email was actually sent
 }
 
 /** Live progress while a kit is being written, shown on the kit page. */

@@ -31,6 +31,11 @@ export function kitUrl(orderId: string) {
   return `${siteUrl()}/kit/${orderId}?t=${downloadToken(orderId)}`;
 }
 
+/** True when real email sending is set up (otherwise emails go to a local outbox). */
+export function emailEnabled() {
+  return Boolean(process.env.RESEND_API_KEY);
+}
+
 async function send(to: string, subject: string, html: string) {
   if (process.env.RESEND_API_KEY) {
     const resend = new Resend(process.env.RESEND_API_KEY);

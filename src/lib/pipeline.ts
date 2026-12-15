@@ -3,7 +3,7 @@ import { castRoles } from "./casting";
 import { writeNames, writeShared, writeCharacter, reviewKit } from "./writer";
 import { renderKit } from "./pdf/render";
 import { getStore } from "./store";
-import { sendKitEmail, sendAdminAlert } from "./email";
+import { sendKitEmail, sendAdminAlert, emailEnabled } from "./email";
 import type { CharacterContent, Engine, GuestInput, Kit, KitProgress, Order, ReviewResult, SharedContent } from "./types";
 
 const MAX_ATTEMPTS = 3;
@@ -26,8 +26,16 @@ export async function processOrder(orderId: string): Promise<Order> {
     progress.report({ step: "printing" });
     await progress.flush();
     const files = await renderAndStore(order, kit);
-    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered", error: kit.review_notes });
-    await sendKitEmail(order);
+    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered", error: kit.review_notes, email_sent: false });
+    // The kit is delivered on the page either way, so an email problem must never undo that.
+    try {
+      if (emailEnabled()) {
+        await sendKitEmail(order);
+        order = await store.updateOrder(orderId, { email_sent: true });
+      }
+    } catch (err) {
+      console.error("Kit email failed", orderId, err);
+    }
     if (kit.review_notes) await sendAdminAlert(order, `Delivered, but please check: ${kit.review_notes}`).catch(() => undefined);
     return order;
   } catch (err) {
