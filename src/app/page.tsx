@@ -190,7 +190,7 @@ export default function Home() {
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[10px] italic opacity-75">Boatshed search</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-crimson font-display text-xs text-gold-light shadow-inner ring-2 ring-crimson/35">
-                  CS
+                  W?
                 </span>
               </div>
             </div>
