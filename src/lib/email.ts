@@ -6,7 +6,7 @@ import type { Order } from "./types";
 import { getEngine, applyCustomisation } from "./engines";
 import { siteUrl } from "./site";
 
-const FROM = process.env.EMAIL_FROM ?? "Cast of Suspects <kits@castofsuspects.co.nz>";
+const FROM = process.env.EMAIL_FROM ?? "Whodunnit? <kits@whodunnit.nz>";
 const SECRET = process.env.DOWNLOAD_SECRET ?? "dev-secret-change-me";
 
 function escapeHtml(s: string) {
@@ -51,7 +51,8 @@ async function send(to: string, subject: string, html: string) {
 
 const wrap = (body: string) => `
 <div style="font-family: Georgia, serif; max-width: 560px; margin: auto; color: #18211d">
-  <h1 style="color:#16382d; font-size: 26px">Cast of Suspects</h1>
+  <h1 style="color:#16382d; font-size: 26px; margin-bottom: 2px">WHODUNNIT?</h1>
+  <p style="color:#9a6b17; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-top: 0">The Great Kiwi Murder Mystery</p>
   ${body}
   <p style="color:#58635e; font-size: 13px; margin-top: 32px">Questions? Just reply to this email. Made in Aotearoa New Zealand.</p>
 </div>`;

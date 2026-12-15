@@ -9,7 +9,7 @@ export default function Privacy() {
       <h1 className="font-display text-5xl text-plum">Privacy policy</h1>
       <p className="text-muted">Last updated {SITE.updated}</p>
       <p>
-        {SITE.brand} ({SITE.legalName}) follows the Privacy Act 2020. This policy explains what we collect, why, and how long we keep
+        {SITE.brandInText} ({SITE.legalName}) follows the Privacy Act 2020. This policy explains what we collect, why, and how long we keep
         it. Questions or requests: {SITE.email}.
       </p>
 

@@ -1,4 +1,4 @@
-# Cast of Suspects
+# WHODUNNIT? The Great Kiwi Murder Mystery
 
 Personalised murder mystery party kits. Customers pick a story, describe their guests, pay, and get a printable kit written around their real guests within minutes.
 

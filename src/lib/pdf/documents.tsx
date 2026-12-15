@@ -103,7 +103,7 @@ function Chrome({ v, doc }: { v: KitView; doc: string }) {
   return (
     <>
       <View style={s.header} fixed>
-        <Text style={s.headerBrand}>Cast of Suspects</Text>
+        <Text style={s.headerBrand}>WHODUNNIT? · The Great Kiwi Murder Mystery</Text>
         <Text style={s.headerDoc}>{doc}</Text>
       </View>
       <View style={s.footer} fixed>

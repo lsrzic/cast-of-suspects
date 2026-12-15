@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const alt = "Cast of Suspects: personalised New Zealand murder mystery party games";
+export const alt = "WHODUNNIT? The Great Kiwi Murder Mystery: personalised murder mystery party games";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,10 +25,10 @@ export default async function Image() {
           borderBottom: "14px solid #9e2a2b",
         }}
       >
-        <div style={{ fontSize: 26, letterSpacing: 6, color: "#e5be67", textTransform: "uppercase" }}>
-          Aotearoa New Zealand · Murder Mystery Party Kits
+        <div style={{ fontFamily: "Display", fontSize: 110, lineHeight: 1.05, letterSpacing: 2 }}>WHODUNNIT?</div>
+        <div style={{ fontSize: 30, letterSpacing: 6, marginTop: 14, color: "#e5be67", textTransform: "uppercase" }}>
+          The Great Kiwi Murder Mystery
         </div>
-        <div style={{ fontFamily: "Display", fontSize: 102, lineHeight: 1.05, marginTop: 20 }}>Cast of Suspects</div>
         <div style={{ fontSize: 38, marginTop: 24, maxWidth: 940, color: "#f0e8d7" }}>
           Personalised whodunnits written around your real guests, their photos and your family in-jokes.
         </div>
