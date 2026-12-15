@@ -25,7 +25,7 @@ export default function Terms() {
 
       <h2>Delivery</h2>
       <p>
-        Most kits arrive within 10 minutes. If our checks flag something for a person to review, it can take up to one working day.
+        Most kits arrive within a few minutes. If our checks flag something for a person to review, it can take up to one working day.
         If we can&apos;t deliver your kit, we&apos;ll refund you in full.
       </p>
 

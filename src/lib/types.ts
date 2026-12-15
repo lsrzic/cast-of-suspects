@@ -161,6 +161,15 @@ export interface Order {
   reminder_sent?: boolean;
   review_request_sent?: boolean;
   personal_data_deleted?: boolean;
+  progress?: KitProgress;
+}
+
+/** Live progress while a kit is being written, shown on the kit page. */
+export interface KitProgress {
+  step: "casting" | "writing" | "checking" | "polishing" | "printing";
+  started_at: string;
+  // Filled in as names are chosen and booklets finish. Taglines are spoiler-free.
+  cast?: { guest_id: string; guest_name: string; character_name: string; tagline?: string }[];
 }
 
 export interface KitFile {

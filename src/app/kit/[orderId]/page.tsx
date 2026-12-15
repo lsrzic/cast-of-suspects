@@ -57,20 +57,53 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     );
   }
   if (order.status === "paid" || order.status === "generating") {
+    const progress = order.progress;
+    const step = progress?.step ?? "casting";
+    const cast = progress?.cast ?? [];
+    const written = cast.filter((c) => c.tagline).length;
+    // Pipeline steps map onto four stages the customer sees.
+    const stage = { casting: 0, writing: 1, checking: 2, polishing: 2, printing: 3 }[step];
+    const steps = [
+      "Casting your guests",
+      stage > 1 ? "Writing every character booklet" : `Writing character booklets${cast.length ? ` (${written} of ${cast.length})` : ""}`,
+      step === "polishing" ? "Polishing a few details" : "Checking every clue adds up",
+      "Printing your PDFs",
+    ];
     return (
       <>
-        <AutoRefresh seconds={10} />
+        <AutoRefresh seconds={4} />
         {banner}
         <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you!</p>
         <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing {title}</h1>
         <p className="mt-4 leading-relaxed">
-          Each of your {order.guests.length} guests is getting their own character. This usually takes 5 to 10 minutes. You can close this
-          page: we&apos;ll email your kit to <strong>{order.email}</strong> as soon as it&apos;s ready. Once ready, you can also edit any
-          character name or description right here on this page.
+          Your kit will be ready in about 3 minutes. Watch your cast come to life below, or close this page: we&apos;ll email it to{" "}
+          <strong>{order.email}</strong> the moment it&apos;s done.
         </p>
-        <div className="mt-8 h-2 w-full overflow-hidden rounded-full bg-line">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-pounamu" />
-        </div>
+
+        <ol className="mt-8 space-y-2">
+          {steps.map((label, i) => (
+            <li key={i} className={`flex items-center gap-3 ${i <= stage ? "" : "text-muted"}`}>
+              <span aria-hidden className={i === stage ? "animate-pulse" : ""}>
+                {i < stage ? "✓" : i === stage ? "●" : "○"}
+              </span>
+              <span className={i === stage ? "font-bold" : ""}>{label}</span>
+            </li>
+          ))}
+        </ol>
+
+        {cast.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-display text-2xl text-pounamu">Meet your cast</h2>
+            <ul className="mt-4 space-y-3">
+              {cast.map((c) => (
+                <li key={c.guest_id} className={c.tagline ? "" : "text-muted"}>
+                  <strong>{c.guest_name}</strong> plays <strong>{c.character_name}</strong>
+                  {c.tagline ? <span className="block italic">&ldquo;{c.tagline}&rdquo;</span> : <span className="block text-sm">Writing...</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </>
     );
   }

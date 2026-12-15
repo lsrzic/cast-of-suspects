@@ -4,7 +4,7 @@ import { writeNames, writeShared, writeCharacter, reviewKit } from "./writer";
 import { renderKit } from "./pdf/render";
 import { getStore } from "./store";
 import { sendKitEmail, sendAdminAlert } from "./email";
-import type { CharacterContent, Engine, GuestInput, Kit, Order, ReviewResult, SharedContent } from "./types";
+import type { CharacterContent, Engine, GuestInput, Kit, KitProgress, Order, ReviewResult, SharedContent } from "./types";
 
 const MAX_ATTEMPTS = 3;
 
@@ -20,13 +20,17 @@ export async function processOrder(orderId: string): Promise<Order> {
 
   order = await store.updateOrder(orderId, { status: "generating", attempts: order.attempts + 1, error: undefined });
 
+  const progress = progressReporter(orderId);
   try {
-    const kit = await buildKit(order);
+    const kit = await buildKit(order, progress.report);
+    progress.report({ step: "printing" });
+    await progress.flush();
     const files = await renderAndStore(order, kit);
     order = await store.updateOrder(orderId, { kit_files: files, status: "delivered" });
     await sendKitEmail(order);
     return order;
   } catch (err) {
+    await progress.flush(); // so a late progress write can't overwrite the status below
     const message = err instanceof Error ? err.message : String(err);
     const status = order.attempts >= MAX_ATTEMPTS || err instanceof NeedsReview ? "needs_review" : "paid";
     order = await store.updateOrder(orderId, { status, error: message });
@@ -36,6 +40,26 @@ export async function processOrder(orderId: string): Promise<Order> {
 }
 
 export class NeedsReview extends Error {}
+
+type ProgressPatch = Partial<Omit<KitProgress, "started_at">>;
+export type ReportProgress = (patch: ProgressPatch) => void;
+
+/**
+ * Saves progress for the kit page. Writes are queued one at a time so they
+ * never race each other, and a failed write never stops the kit.
+ */
+function progressReporter(orderId: string) {
+  const store = getStore();
+  let current: KitProgress = { step: "casting", started_at: new Date().toISOString() };
+  let chain: Promise<unknown> = Promise.resolve();
+  const report: ReportProgress = (patch) => {
+    current = { ...current, ...patch };
+    const snapshot = current;
+    chain = chain.then(() => store.updateOrder(orderId, { progress: snapshot })).catch(() => undefined);
+  };
+  report({});
+  return { report, flush: () => chain };
+}
 
 // Every booklet is written at the same time; a kit has at most 16 guests.
 const CONCURRENCY = 16;
@@ -53,7 +77,7 @@ async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]
   return out;
 }
 
-export async function buildKit(order: Order): Promise<Kit> {
+export async function buildKit(order: Order, report: ReportProgress = () => {}): Promise<Kit> {
   const base = getEngine(order.story_id);
   if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
   const engine = resolveEngine(base, order.customisation);
@@ -70,6 +94,12 @@ export async function buildKit(order: Order): Promise<Kit> {
     character_name: nameFor(names, g),
     role: titleFor(engine, casting.assignments[g.id]),
   }));
+  const cast: NonNullable<KitProgress["cast"]> = order.guests.map((g) => ({
+    guest_id: g.id,
+    guest_name: g.name,
+    character_name: nameFor(names, g),
+  }));
+  report({ step: "writing", cast: [...cast] });
 
   for (let round = 0; round < 2; round++) {
     const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
@@ -78,14 +108,21 @@ export async function buildKit(order: Order): Promise<Kit> {
       needShared
         ? writeShared(engine, order.customisation, order.guests, casting, names, feedback.get("shared"))
         : Promise.resolve(null),
-      mapLimit(toWrite, (g) =>
-        writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id)),
-      ),
+      mapLimit(toWrite, async (g) => {
+        const ch = await writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id));
+        if (round === 0) {
+          const i = cast.findIndex((x) => x.guest_id === g.id);
+          if (i >= 0) cast[i] = { ...cast[i], tagline: ch.tagline };
+          report({ cast: [...cast] });
+        }
+        return ch;
+      }),
     ]);
     if (sharedRes) shared = sharedRes.shared;
     if (!shared) throw new Error("Shared scenes missing");
     characters = [...characters.filter((c) => !written.find((w) => w.guest_id === c.guest_id)), ...written];
 
+    report({ step: "checking" });
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
     let review: ReviewResult = { pass: true, problems: [] };
     if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
@@ -94,6 +131,7 @@ export async function buildKit(order: Order): Promise<Kit> {
       return { order_id: order.id, engine_id: engine.id, casting, shared, characters };
     }
     feedback = groupProblems(problems, order.guests);
+    report({ step: "polishing" });
   }
   throw new NeedsReview(`Kit failed checks twice: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
 }
