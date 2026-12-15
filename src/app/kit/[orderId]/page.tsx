@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
-import { checkToken } from "@/lib/email";
+import { checkToken, emailEnabled } from "@/lib/email";
 import { getEngine, applyCustomisation } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
 import { loadStoredKit } from "@/lib/pipeline";
@@ -61,36 +61,52 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     const step = progress?.step ?? "casting";
     const cast = progress?.cast ?? [];
     const written = cast.filter((c) => c.tagline).length;
-    // Pipeline steps map onto four stages the customer sees.
-    const stage = { casting: 0, writing: 1, checking: 2, polishing: 2, printing: 3 }[step];
-    const steps = [
-      "Casting your guests",
-      stage > 1 ? "Writing every character booklet" : `Writing character booklets${cast.length ? ` (${written} of ${cast.length})` : ""}`,
-      step === "polishing" ? "Polishing a few details" : "Checking every clue adds up",
-      "Printing your PDFs",
-    ];
+    // One simple bar: casting, then booklets (most of the time), then checks and printing.
+    const percent = {
+      casting: 8,
+      writing: 15 + Math.round((cast.length ? written / cast.length : 0) * 55),
+      checking: 75,
+      polishing: 85,
+      printing: 95,
+    }[step];
+    const status = {
+      casting: "Casting your guests...",
+      writing: `Writing character booklets (${written} of ${cast.length || order.guests.length})...`,
+      checking: "Checking every clue adds up...",
+      polishing: "Polishing a few details...",
+      printing: "Printing your PDFs...",
+    }[step];
     return (
       <>
         <AutoRefresh seconds={4} />
-        {/* No big picture here, so the progress and cast are visible without scrolling. */}
         {shouldClearDraft && <ClearDraft storyId={order.story_id} />}
-        <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you!</p>
-        <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing {title}</h1>
-        <p className="mt-4 leading-relaxed">
-          Your kit will be ready in about 3 minutes. Watch your cast come to life below, or close this page: we&apos;ll email it to{" "}
-          <strong>{order.email}</strong> the moment it&apos;s done.
-        </p>
+        <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Thank you! Payment received</p>
+        <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing your kit</h1>
+        <p className="mt-2 text-muted">{title}</p>
 
-        <ol className="mt-8 space-y-2">
-          {steps.map((label, i) => (
-            <li key={i} className={`flex items-center gap-3 ${i <= stage ? "" : "text-muted"}`}>
-              <span aria-hidden className={i === stage ? "animate-pulse" : ""}>
-                {i < stage ? "✓" : i === stage ? "●" : "○"}
-              </span>
-              <span className={i === stage ? "font-bold" : ""}>{label}</span>
-            </li>
-          ))}
-        </ol>
+        <div
+          className="mt-8 h-4 w-full overflow-hidden rounded-full bg-line"
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Kit progress"
+        >
+          <div className="h-full rounded-full bg-pounamu transition-all duration-700" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="mt-3 flex justify-between text-sm">
+          <span className="font-bold">{status}</span>
+          <span className="text-muted">{percent}%</span>
+        </p>
+        <p className="mt-6 leading-relaxed">
+          This takes about 3 minutes. Your download will appear right here
+          {emailEnabled() ? (
+            <>
+              , and we&apos;ll also email it to <strong>{order.email}</strong>
+            </>
+          ) : null}
+          .
+        </p>
 
         {cast.length > 0 && (
           <section className="mt-10">
@@ -133,11 +149,17 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   return (
     <>
       {banner}
-      <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Your kit is ready</p>
-      <h1 className="mt-1 font-display text-4xl text-pounamu">{title}</h1>
+      <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">All done</p>
+      <h1 className="mt-1 font-display text-4xl text-pounamu">Your PDF is ready</h1>
+      <p className="mt-2 text-muted">{title}</p>
       <p className="mt-4 leading-relaxed">
-        Start with the <strong>host guide</strong>: it explains what to send your guests and when. Don&apos;t read the solution at the back
-        until the night!
+        Download it below.
+        {order.email_sent ? (
+          <>
+            {" "}We&apos;ve also emailed it to <strong>{order.email}</strong>.
+          </>
+        ) : null}{" "}
+        Start with the <strong>host guide</strong>, and don&apos;t read the solution at the back until the night!
       </p>
 
       {storedKit ? (
@@ -185,7 +207,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
       )}
 
       <p className="mt-6 text-sm text-muted">
-        This page stays available until 30 days after your party. We&apos;ve also emailed the link to {order.email}.
+        This page stays available until 30 days after your party, so bookmark it.
       </p>
     </>
   );

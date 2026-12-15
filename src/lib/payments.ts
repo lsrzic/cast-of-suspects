@@ -33,7 +33,7 @@ export async function createCheckout(order: Order): Promise<{ url: string; sessi
           unit_amount: order.amount_cents,
           product_data: {
             name: `${engine.title}: personalised kit for ${order.guests.length} guests`,
-            description: "Printable PDF kit, delivered by email.",
+            description: "Printable PDF kit, ready to download in minutes.",
           },
         },
       },
