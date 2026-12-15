@@ -12,7 +12,7 @@ export default function Refunds() {
       <h2>We&apos;ll fix it or refund you if</h2>
       <ul>
         <li>Your kit doesn&apos;t arrive within one working day.</li>
-        <li>A guest is missing, a name or pronoun is wrong, or the story has a mistake that stops it being solved.</li>
+        <li>A guest is missing, a name is wrong, or the story has a mistake that stops it being solved.</li>
         <li>Something in the kit is hurtful or not what you&apos;d reasonably expect.</li>
       </ul>
       <p>

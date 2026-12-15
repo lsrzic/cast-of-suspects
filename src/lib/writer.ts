@@ -68,7 +68,7 @@ How to write:
 - Warm, funny and affectionate. Guests should laugh at their own character, never feel mocked.
 - Write in New Zealand English (colour, organise, jandals, bach). Keep sentences short and easy to read aloud at a party.
 - Characters are heightened, playful versions of the real guests: weave in their job, hobby, habit and in-joke.
-- Use each guest's pronouns exactly as given.
+- If a guest's pronouns are given, use them exactly. If not, go by how their name is usually used, and where it is unclear, write around pronouns (use their name, or "you" in their own booklet).
 
 Rules you must never break:
 - Never change any fixed fact, time, location, or who the killer is.
@@ -83,7 +83,7 @@ function guestLine(g: GuestInput, role: string) {
     real_name: g.name,
     preferred_character_name: g.character_name?.trim() || null,
     character_description_notes: g.character_notes?.trim() || null,
-    pronouns: g.pronouns,
+    pronouns: g.pronouns?.trim() || undefined,
     age_band: g.age_band,
     job: g.job,
     hobby: g.hobby,
@@ -282,7 +282,7 @@ export async function reviewKit(
     `You are the quality checker for a finished kit. Read it against the engine and decide if it can be sent to the customer.
 
 <engine>${JSON.stringify(engineBrief(e))}</engine>
-<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns, in_joke: g.in_joke })))}</guests>
+<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns?.trim() || undefined, in_joke: g.in_joke })))}</guests>
 <shared>${JSON.stringify(shared)}</shared>
 <characters>${JSON.stringify(characters)}</characters>
 
@@ -291,7 +291,7 @@ Fail the kit (pass = false) and list each problem if any of these are true:
 2. A new clue, alibi, motive or suspicious behaviour has been added that could point to a different killer, or make the solution unclear.
 3. Any booklet other than the killer's reveals who the killer is.
 4. Anything is mean, hurtful, sexual, gory, or about weight, looks, health, real money troubles, religion or politics.
-5. A guest's pronouns are wrong.
+5. A guest's pronouns were given and are used wrongly.
 6. A guest is missing, or two guests share a character name.
 Minor style issues are not failures. In "where", name the guest_id or the shared field.`,
     4000,

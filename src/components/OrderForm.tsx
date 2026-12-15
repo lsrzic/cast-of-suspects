@@ -22,7 +22,7 @@ function newGuest(n: number): Guest {
     name: "",
     character_name: "",
     character_notes: "",
-    pronouns: "she/her",
+    pronouns: "",
     age_band: "adult",
     job: "",
     hobby: "",
@@ -259,18 +259,10 @@ export default function OrderForm({
                       }}
                     />
                   </label>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label htmlFor={`${g.id}-name`} className="label">Name</label>
                       <input id={`${g.id}-name`} className="field" value={g.name} maxLength={40} onChange={(e) => setGuest(g.id, { name: e.target.value })} placeholder={i === 0 ? "Aunty Sue" : ""} />
-                    </div>
-                    <div>
-                      <label htmlFor={`${g.id}-pronouns`} className="label">Pronouns</label>
-                      <select id={`${g.id}-pronouns`} className="field" value={g.pronouns} onChange={(e) => setGuest(g.id, { pronouns: e.target.value })}>
-                        <option>she/her</option>
-                        <option>he/him</option>
-                        <option>they/them</option>
-                      </select>
                     </div>
                     <div>
                       <label htmlFor={`${g.id}-age`} className="label">Age</label>
