@@ -67,6 +67,35 @@ function FernMark({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+/** Wordmark plus tagline, matching the live site name. */
+function ConceptBrand({
+  fontFamily,
+  color,
+  taglineColor,
+  weight = "font-bold",
+  tracking = "tracking-[-0.02em]",
+}: {
+  fontFamily: string;
+  color: string;
+  taglineColor: string;
+  weight?: string;
+  tracking?: string;
+}) {
+  return (
+    <span className="flex flex-col leading-none">
+      <span style={{ fontFamily, color }} className={`whitespace-nowrap text-lg sm:text-2xl ${weight} ${tracking}`}>
+        WHODUNNIT?
+      </span>
+      <span
+        style={{ color: taglineColor }}
+        className="mt-1 whitespace-nowrap text-[0.52rem] font-bold tracking-[0.08em] uppercase sm:text-[0.68rem] sm:tracking-[0.12em]"
+      >
+        The Great Kiwi Murder Mystery
+      </span>
+    </span>
+  );
+}
+
 export default function DesignShowcase({
   stories,
   initialConcept = "poster",
@@ -161,15 +190,14 @@ function ConceptPoster({ stories }: { stories: StoryCardData[] }) {
       {/* Concept Nav */}
       <div className="flex items-center justify-between border-b-2 border-[#113942]/15 bg-[#fbf5e7] px-6 py-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#c93b2b] bg-[#113942] text-[#e5ab3a]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#c93b2b] bg-[#113942] text-[#e5ab3a]">
             <FernMark className="h-5 w-5" />
           </span>
-          <span
-            style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-            className="text-2xl font-bold tracking-[-0.02em] text-[#113942]"
-          >
-            Cast of Suspects
-          </span>
+          <ConceptBrand
+            fontFamily="var(--font-fraunces), Georgia, serif"
+            color="#113942"
+            taglineColor="#6d4a16"
+          />
         </div>
         <div className="hidden items-center gap-6 text-sm font-semibold text-[#113942]/80 sm:flex">
           <span>Stories</span>
@@ -356,13 +384,13 @@ function ConceptSunday({ stories }: { stories: StoryCardData[] }) {
       {/* Airy Editorial Header */}
       <div className="flex items-center justify-between border-b border-[#1b352c]/12 bg-[#f9f6f0] px-6 py-4 sm:px-10">
         <div className="flex items-center gap-2.5">
-          <FernMark className="h-5 w-5 text-[#1b352c]" />
-          <span
-            style={{ fontFamily: "var(--font-newsreader), Georgia, serif" }}
-            className="text-2xl font-medium tracking-[-0.02em] text-[#1b352c]"
-          >
-            Cast of Suspects
-          </span>
+          <FernMark className="h-5 w-5 shrink-0 text-[#1b352c]" />
+          <ConceptBrand
+            fontFamily="var(--font-newsreader), Georgia, serif"
+            color="#1b352c"
+            taglineColor="#6d5348"
+            weight="font-medium"
+          />
         </div>
         <div className="hidden items-center gap-7 text-sm font-medium text-[#1b352c]/75 sm:flex">
           <span>The Stories</span>
@@ -549,15 +577,16 @@ function ConceptIndie({ stories }: { stories: StoryCardData[] }) {
       {/* Punchy Indie Nav */}
       <div className="flex items-center justify-between border-b-2 border-[#1e1a16] bg-[#fdf9f0] px-6 py-3.5 sm:px-8">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#1e1a16] bg-[#f2bc3d] text-[#1e1a16] shadow-[2px_2px_0_#1e1a16]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#1e1a16] bg-[#f2bc3d] text-[#1e1a16] shadow-[2px_2px_0_#1e1a16]">
             <FernMark className="h-4 w-4" />
           </span>
-          <span
-            style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
-            className="text-xl font-extrabold tracking-[-0.03em] text-[#1e1a16] sm:text-2xl"
-          >
-            Cast of Suspects
-          </span>
+          <ConceptBrand
+            fontFamily="var(--font-bricolage), sans-serif"
+            color="#1e1a16"
+            taglineColor="#1d4d3a"
+            weight="font-extrabold"
+            tracking="tracking-[-0.03em]"
+          />
         </div>
         <div className="hidden items-center gap-5 text-sm font-bold text-[#1e1a16] sm:flex">
           <span>Stories</span>
