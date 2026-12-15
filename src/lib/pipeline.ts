@@ -1,6 +1,6 @@
 import { getEngine, resolveEngine, fillRolePlaceholders, hasUnfilledPlaceholder, applyCustomisation } from "./engines";
 import { castRoles } from "./casting";
-import { writeShared, writeCharacter, reviewKit } from "./writer";
+import { writeNames, writeShared, writeCharacter, reviewKit } from "./writer";
 import { renderKit } from "./pdf/render";
 import { getStore } from "./store";
 import { sendKitEmail, sendAdminAlert } from "./email";
@@ -37,7 +37,8 @@ export async function processOrder(orderId: string): Promise<Order> {
 
 export class NeedsReview extends Error {}
 
-const CONCURRENCY = 4;
+// Every booklet is written at the same time; a kit has at most 16 guests.
+const CONCURRENCY = 16;
 async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let i = 0;
@@ -60,24 +61,29 @@ export async function buildKit(order: Order): Promise<Kit> {
 
   let feedback: Map<string, string> = new Map();
   let shared: SharedContent | null = null;
-  let names: { guest_id: string; character_name: string }[] = [];
   let characters: CharacterContent[] = [];
 
+  // Names come first so the shared scenes and every booklet can be written in parallel and agree.
+  const names = await writeNames(engine, order.customisation, order.guests, casting);
+  const allNames = order.guests.map((g) => ({
+    guest_id: g.id,
+    character_name: nameFor(names, g),
+    role: titleFor(engine, casting.assignments[g.id]),
+  }));
+
   for (let round = 0; round < 2; round++) {
-    if (!shared || feedback.has("shared")) {
-      const res = await writeShared(engine, order.customisation, order.guests, casting, feedback.get("shared"));
-      shared = res.shared;
-      if (!names.length) names = res.names;
-    }
-    const allNames = order.guests.map((g) => ({
-      guest_id: g.id,
-      character_name: nameFor(names, g),
-      role: titleFor(engine, casting.assignments[g.id]),
-    }));
     const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
-    const written = await mapLimit(toWrite, (g) =>
-      writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id)),
-    );
+    const needShared: boolean = shared === null || feedback.has("shared");
+    const [sharedRes, written]: [{ shared: SharedContent } | null, CharacterContent[]] = await Promise.all([
+      needShared
+        ? writeShared(engine, order.customisation, order.guests, casting, names, feedback.get("shared"))
+        : Promise.resolve(null),
+      mapLimit(toWrite, (g) =>
+        writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id)),
+      ),
+    ]);
+    if (sharedRes) shared = sharedRes.shared;
+    if (!shared) throw new Error("Shared scenes missing");
     characters = [...characters.filter((c) => !written.find((w) => w.guest_id === c.guest_id)), ...written];
 
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];

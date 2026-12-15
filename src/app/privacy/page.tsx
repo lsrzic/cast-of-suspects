@@ -16,7 +16,7 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li>Your email address and party details (date, time, address, host name).</li>
-        <li>Your guests&apos; names, pronouns, age range, job, hobby, habit, in-jokes, photos and any family details you add.</li>
+        <li>Your guests&apos; names, age range, job, hobby, habit, in-jokes, photos and any family details you add.</li>
         <li>Payment details, which are handled by Stripe. We never see or store your card number.</li>
       </ul>
 

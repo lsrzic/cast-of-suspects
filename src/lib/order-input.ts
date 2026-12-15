@@ -7,7 +7,7 @@ export const GuestSchema = z.object({
   name: text(40).min(1, "Every guest needs a name"),
   character_name: text(60).optional().default(""),
   character_notes: text(280).optional().default(""),
-  pronouns: text(20).default("they/them"),
+  pronouns: text(20).default(""), // optional; no longer asked on the order form
   age_band: z.enum(["teen", "adult", "older"]),
   job: text(80),
   hobby: text(80),

@@ -12,11 +12,16 @@ import type {
 } from "./types";
 
 export const MODEL = "claude-opus-5-5";
+/** Faster model for short, structured jobs (naming, quality review). */
+export const FAST_MODEL = "claude-sonnet-5-5";
 
 // ---------- Schemas (mirror types.ts) ----------
 
-const SharedSchema = z.object({
+const NamesSchema = z.object({
   names: z.array(z.object({ guest_id: z.string(), character_name: z.string() })),
+});
+
+const SharedSchema = z.object({
   shared: z.object({
     title_line: z.string(),
     opening_scene: z.string(),
@@ -63,7 +68,7 @@ How to write:
 - Warm, funny and affectionate. Guests should laugh at their own character, never feel mocked.
 - Write in New Zealand English (colour, organise, jandals, bach). Keep sentences short and easy to read aloud at a party.
 - Characters are heightened, playful versions of the real guests: weave in their job, hobby, habit and in-joke.
-- Use each guest's pronouns exactly as given.
+- If a guest's pronouns are given, use them exactly. If not, go by how their name is usually used, and where it is unclear, write around pronouns (use their name, or "you" in their own booklet).
 
 Rules you must never break:
 - Never change any fixed fact, time, location, or who the killer is.
@@ -78,7 +83,7 @@ function guestLine(g: GuestInput, role: string) {
     real_name: g.name,
     preferred_character_name: g.character_name?.trim() || null,
     character_description_notes: g.character_notes?.trim() || null,
-    pronouns: g.pronouns,
+    pronouns: g.pronouns?.trim() || undefined,
     age_band: g.age_band,
     job: g.job,
     hobby: g.hobby,
@@ -138,13 +143,15 @@ function anthropic() {
   return client;
 }
 
-async function ask<T extends z.ZodType>(schema: T, user: string, maxTokens = 16000): Promise<z.infer<T>> {
+type AskOptions = { model?: string; effort?: "low" | "medium" | "high" };
+
+async function ask<T extends z.ZodType>(schema: T, user: string, maxTokens = 16000, opts: AskOptions = {}): Promise<z.infer<T>> {
   const res = await anthropic().beta.messages.parse({
-    model: MODEL,
+    model: opts.model ?? MODEL,
     max_tokens: maxTokens,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
+    output_config: { effort: opts.effort ?? "medium", format: betaZodOutputFormat(schema) },
     system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: user }],
   });
@@ -161,26 +168,55 @@ export function writerMode(): "claude" | "mock" {
 
 // ---------- Public API ----------
 
+export type CharacterNames = { guest_id: string; character_name: string }[];
+
+/** Picks every guest's character name first, so the shared scenes and each booklet can be written in parallel with the same names. */
+export async function writeNames(e: Engine, c: Customisation, guests: GuestInput[], casting: Casting): Promise<CharacterNames> {
+  if (writerMode() === "mock") return mockShared(e, guests).names;
+  const roleOf = (g: GuestInput) => casting.assignments[g.id];
+  const out = await ask(
+    NamesSchema,
+    `Choose a character name for each guest in this kit.
+
+<engine>${JSON.stringify({ title: e.title, setting: e.setting })}</engine>
+<customisation>${JSON.stringify(customBrief(c))}</customisation>
+<tone>${TONE[c.tone]}</tone>
+<guests>${JSON.stringify(guests.map((g) => guestLine(g, roleOf(g))))}</guests>
+
+For every guest, return exactly one name. If a guest has a preferred_character_name, use it verbatim. Otherwise keep the guest's real first name and add an invented surname that suits them and their role (a short nickname in quotes is fine). Every name must be different.`,
+    2000,
+    { model: FAST_MODEL, effort: "low" },
+  );
+  // Keep a preferred name verbatim and fall back to the real name if one is missing.
+  return guests.map((g) => ({
+    guest_id: g.id,
+    character_name: g.character_name?.trim() || out.names.find((n) => n.guest_id === g.id)?.character_name?.trim() || g.name,
+  }));
+}
+
 export async function writeShared(
   e: Engine,
   c: Customisation,
   guests: GuestInput[],
   casting: Casting,
+  names: CharacterNames,
   feedback?: string,
-): Promise<{ names: { guest_id: string; character_name: string }[]; shared: SharedContent }> {
-  if (writerMode() === "mock") return mockShared(e, guests);
+): Promise<{ names: CharacterNames; shared: SharedContent }> {
+  if (writerMode() === "mock") return { ...mockShared(e, guests), names };
   const roleOf = (g: GuestInput) => casting.assignments[g.id];
-  return ask(
+  const nameOf = (g: GuestInput) => names.find((n) => n.guest_id === g.id)?.character_name ?? g.name;
+  const res = await ask(
     SharedSchema,
     `Write the shared parts of this kit.
 
 <engine>${JSON.stringify(engineBrief(e))}</engine>
 <customisation>${JSON.stringify(customBrief(c))}</customisation>
 <tone>${TONE[c.tone]}</tone>
-<guests>${JSON.stringify(guests.map((g) => guestLine(g, roleOf(g))))}</guests>
+<guests>${JSON.stringify(guests.map((g) => ({ ...guestLine(g, roleOf(g)), character_name: nameOf(g) })))}</guests>
+
+Every guest already has a character_name. Whenever you mention a guest, use their character_name exactly as given (or just their first name). Never invent a different surname or nickname for a guest.
 
 Produce:
-- names: one character name per guest. If a guest has a preferred_character_name, use it verbatim; otherwise keep the guest's real first name and add an invented surname or nickname that suits them and their role.
 - shared.title_line: one fun line under the title.
 - shared.opening_scene: the host's read-aloud opening, 150 to 220 words, based on host_intro. Mention the pet and dinner menu if given.
 - shared.round_scenes: one read-aloud scene of 80 to 140 words for each round (${[...new Set(e.evidence.map((x) => x.round))].join(", ")}), setting up what happens in that round without revealing the solution.
@@ -191,6 +227,7 @@ Produce:
 - shared.closing_scene: 60 to 100 words to wrap up after the reveal.
 ${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
   );
+  return { names, shared: res.shared };
 }
 
 export async function writeCharacter(
@@ -245,7 +282,7 @@ export async function reviewKit(
     `You are the quality checker for a finished kit. Read it against the engine and decide if it can be sent to the customer.
 
 <engine>${JSON.stringify(engineBrief(e))}</engine>
-<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns, in_joke: g.in_joke })))}</guests>
+<guests>${JSON.stringify(guests.map((g) => ({ id: g.id, name: g.name, pronouns: g.pronouns?.trim() || undefined, in_joke: g.in_joke })))}</guests>
 <shared>${JSON.stringify(shared)}</shared>
 <characters>${JSON.stringify(characters)}</characters>
 
@@ -254,10 +291,11 @@ Fail the kit (pass = false) and list each problem if any of these are true:
 2. A new clue, alibi, motive or suspicious behaviour has been added that could point to a different killer, or make the solution unclear.
 3. Any booklet other than the killer's reveals who the killer is.
 4. Anything is mean, hurtful, sexual, gory, or about weight, looks, health, real money troubles, religion or politics.
-5. A guest's pronouns are wrong.
+5. A guest's pronouns were given and are used wrongly.
 6. A guest is missing, or two guests share a character name.
 Minor style issues are not failures. In "where", name the guest_id or the shared field.`,
     4000,
+    { model: FAST_MODEL },
   );
 }
 
