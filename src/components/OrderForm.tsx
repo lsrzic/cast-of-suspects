@@ -477,7 +477,7 @@ export default function OrderForm({
               </li>
             </ul>
             <p className="mt-4 text-sm text-muted">
-              You&apos;ll get a printable PDF kit by email, usually within 10 minutes. Want to tweak a character name, description, or party detail afterwards? You can edit everything right on your kit page after purchase and rebuild your PDFs anytime.
+              You&apos;ll get a printable PDF kit by email, usually in about 3 minutes. Want to tweak a character name, description, or party detail afterwards? You can edit everything right on your kit page after purchase and rebuild your PDFs anytime.
             </p>
             <label className="mt-4 flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
