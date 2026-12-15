@@ -10,9 +10,9 @@ import { promises as fs } from "fs";
 import path from "path";
 import { Document, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import sample from "../samples/pukeko-sample.json";
-import { getEngine, resolveEngine, defaultCustomisation, applyCustomisation, fillRolePlaceholders } from "../src/lib/engines";
+import { getEngine, resolveEngine, defaultCustomisation, applyCustomisation } from "../src/lib/engines";
 import { registerFonts, s, C } from "../src/lib/pdf/theme";
-import { BookletPages, InvitationPage, NewspaperPage, type KitView } from "../src/lib/pdf/documents";
+import { BookletPages, EvidenceRoundPage, InvitationPage, NewspaperPage, Sprig, type KitView } from "../src/lib/pdf/documents";
 import type { CharacterContent, GuestInput, SharedContent } from "../src/lib/types";
 
 async function main() {
@@ -54,40 +54,47 @@ async function main() {
 
   const doc = (
     <Document title="Cast of Suspects: sample kit">
-      <Page size="A4" style={[s.page, { justifyContent: "center" }]}>
-        <Text style={s.kicker}>Free sample</Text>
-        <Text style={[s.h1, { fontSize: 40 }]}>{v.title}</Text>
-        <Text style={[s.p, { fontSize: 14 }]}>
-          This sample shows a few pages from a real kit, written for an example family of six. Your kit is written around your own
-          guests, with their photos where you see the initials.
+      <Page size="A4" style={[s.page, { paddingTop: 60 }]}>
+        <View style={{ position: "absolute", top: 34, right: 30 }}>
+          <Sprig size={190} opacity={0.9} />
+        </View>
+        <Text style={[s.kicker, { marginTop: 90 }]}>Cast of Suspects · free sample</Text>
+        <Text style={[s.h1, { fontSize: 44 }]}>{v.title}</Text>
+        <Text style={[s.lede, { fontSize: 13, maxWidth: 400, marginTop: 6 }]}>
+          A few pages from a real kit, written for an example family of six. Your kit is written around your own guests, with their
+          photos where you see the initials.
         </Text>
-        <View style={s.rule} />
-        <Text style={s.h3}>In this sample</Text>
-        <Text style={s.p}>• Sue&apos;s invitation and character booklet (Sue is one of the six suspects)</Text>
-        <Text style={s.p}>• The newspaper front page starring the guests</Text>
-        <Text style={s.p}>• The Round 1 evidence cards</Text>
-        <Text style={s.h3}>In a full kit you also get</Text>
-        <Text style={s.p}>
-          A booklet and invitation for every guest, the host guide with read-aloud scenes and the sealed solution, evidence for all three
-          rounds, two group votes on what happens next, accusation slips and name tags.
-        </Text>
-        <Text style={[s.p, { color: C.plum, marginTop: 20 }]}>No spoilers: the killer isn&apos;t revealed in this sample.</Text>
+        <View style={[s.rule, { marginVertical: 22 }]} />
+        <View style={{ flexDirection: "row", gap: 28 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.label, { marginBottom: 8 }]}>In this sample</Text>
+            {[
+              "Sue's invitation and character booklet (Sue is one of the six suspects)",
+              "The newspaper front page starring the guests",
+              "The Round 1 evidence cards",
+            ].map((t) => (
+              <View key={t} style={s.bullet}>
+                <View style={s.bulletDot} />
+                <Text style={s.bulletText}>{t}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.label, { marginBottom: 8 }]}>In a full kit you also get</Text>
+            <Text style={s.p}>
+              A booklet and invitation for every guest, the host guide with read-aloud scenes and the sealed solution, evidence for all
+              three rounds, two group votes on what happens next, accusation slips and name tags.
+            </Text>
+          </View>
+        </View>
+        <View style={{ marginTop: 26, backgroundColor: C.paperDeep, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
+          <Text style={{ color: C.green, fontWeight: 700 }}>No spoilers: the killer isn&apos;t revealed in this sample.</Text>
+        </View>
       </Page>
       <InvitationPage v={v} ch={shown} />
       <BookletPages v={v} ch={shown} />
       <NewspaperPage v={v} />
-      <Page size="A4" style={s.page}>
-        <Text style={s.kicker}>Evidence · Round 1</Text>
-        {engine.evidence
-          .filter((x) => x.round === 1)
-          .map((x) => (
-            <View key={x.id} style={[s.card, { borderStyle: "dashed" }]} wrap={false}>
-              <Text style={{ fontSize: 9, color: C.gold, letterSpacing: 1 }}>EVIDENCE {x.id}</Text>
-              <Text style={[s.h3, { marginTop: 2 }]}>{fillRolePlaceholders(x.title, characters)}</Text>
-              <Text style={{ fontFamily: "Serif" }}>{fillRolePlaceholders(x.content, characters)}</Text>
-            </View>
-          ))}
-      </Page>
+      <EvidenceRoundPage v={v} round={1} />
     </Document>
   );
 
