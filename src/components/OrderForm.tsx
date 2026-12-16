@@ -299,6 +299,19 @@ export default function OrderForm({
             Tell us about each guest. Only a name, job and hobby are needed. Add more if you like: the more you share, the funnier their
             character. Keep in-jokes kind, everyone will read them!
           </p>
+          <div className="mb-6 rounded-xl border border-gold/50 bg-white p-4 text-sm leading-relaxed shadow-sm">
+            {ownSetting ? (
+              <>
+                <span className="font-bold text-plum">Your own setting is on.</span> You&apos;ll describe your place and occasion in the next
+                step, and we&apos;ll move {storyTitle} there.
+              </>
+            ) : (
+              <>
+                <span className="font-bold text-plum">Want it somewhere else?</span> In the next step you can move {storyTitle} to your own
+                setting, like your rugby club or office party, at no extra cost.
+              </>
+            )}
+          </div>
           <div className="space-y-6">
             {guests.map((g, i) => (
               <div
@@ -472,7 +485,7 @@ export default function OrderForm({
                   own: true,
                   title: "Move it to your own setting",
                   detail: "Your rugby club, your office party, a 70s disco. Same tested plot, rewritten for your place.",
-                  extra: "Included",
+                  extra: "Included · no extra cost",
                 },
               ].map((o) => (
                 <label
