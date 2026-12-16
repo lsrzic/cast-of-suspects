@@ -150,17 +150,31 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     <>
       {banner}
       <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">All done</p>
-      <h1 className="mt-1 font-display text-4xl text-pounamu">Your PDF is ready</h1>
+      <h1 className="mt-1 font-display text-4xl text-pounamu">Your kit is ready</h1>
       <p className="mt-2 text-muted">{title}</p>
       <p className="mt-4 leading-relaxed">
-        Download it below.
+        Your files are below.
         {order.email_sent ? (
           <>
-            {" "}We&apos;ve also emailed it to <strong>{order.email}</strong>.
+            {" "}We&apos;ve also emailed the link to <strong>{order.email}</strong>.
           </>
-        ) : null}{" "}
-        Start with the <strong>host guide</strong>, and don&apos;t read the solution at the back until the night!
+        ) : null}
       </p>
+
+      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Now", "Read the host guide, but stop at the solution page. Save that for the night."],
+          ["A week before", "Send each guest their invitation, then their booklet a few days later. Both are in the guest files zip."],
+          ["On the day", "Print the evidence pack and newspaper, and put each round's cards in its own envelope."],
+        ].map(([when, what], i) => (
+          <li key={when} className="rounded-xl border border-line bg-white/80 p-4 text-sm leading-relaxed">
+            <span className="font-serif text-xs font-bold tracking-[0.14em] text-gold uppercase">
+              {i + 1}. {when}
+            </span>
+            <span className="mt-1 block text-ink/85">{what}</span>
+          </li>
+        ))}
+      </ol>
 
       {storedKit ? (
         <KitPersonaliser

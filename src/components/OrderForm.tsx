@@ -16,6 +16,32 @@ function stripPhoto(g: Guest): Omit<Guest, "photo" | "photoUrl"> {
 
 const noop = () => () => {};
 
+/** True when any of the optional guest details have been filled in. */
+function hasExtras(g: Guest): boolean {
+  return !!(
+    g.habit.trim() ||
+    g.in_joke.trim() ||
+    g.character_name?.trim() ||
+    g.character_notes?.trim() ||
+    g.protected_from_killer ||
+    g.prefers_small_role ||
+    g.partner_guest_id
+  );
+}
+
+/** "2026-12-24" → "Thursday 24 December 2026". */
+function niceDate(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-NZ", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 function newGuest(n: number): Guest {
   return {
     id: `g${n}`,
@@ -81,6 +107,20 @@ export default function OrderForm({
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Which guests show their optional extras. Guest 1 starts open so people see the examples.
+  const [openExtras, setOpenExtras] = useState<Set<string>>(() => new Set(["g1"]));
+  const toggleExtras = (id: string) =>
+    setOpenExtras((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const today = useSyncExternalStore(
+    noop,
+    () => new Date().toLocaleDateString("en-CA"),
+    () => "",
+  );
 
   // A saved draft (without photos) from an earlier visit
   const savedDraft = useSyncExternalStore(
@@ -92,7 +132,10 @@ export default function OrderForm({
   const restoreDraft = () => {
     try {
       const d = JSON.parse(savedDraft ?? "null");
-      if (d?.guests?.length) setGuests(d.guests);
+      if (d?.guests?.length) {
+        setGuests(d.guests);
+        setOpenExtras(new Set((d.guests as Guest[]).filter(hasExtras).map((g) => g.id)));
+      }
       if (d?.c) setC({ ...defaults, ...d.c });
       if (d?.email) setEmail(d.email);
     } catch {}
@@ -132,10 +175,11 @@ export default function OrderForm({
     }
     if (step === 2) {
       if (!c.party_date) return "Please choose the party date.";
+      if (today && c.party_date < today) return "That party date has already passed. Please pick an upcoming date.";
       if (!/^\S+@\S+\.\S+$/.test(email)) return "Please enter your email so we can send your kit.";
     }
     return "";
-  }, [step, guests, c, email, customisable]);
+  }, [step, guests, c, email, customisable, today]);
 
   const next = () => {
     if (stepError) return setError(stepError);
@@ -205,7 +249,8 @@ export default function OrderForm({
       {step === 0 && (
         <section>
           <p className="mb-6 leading-relaxed text-muted">
-            Tell us about each guest. The more you share, the funnier their character. Keep in-jokes kind — everyone will read them!
+            Tell us about each guest. Only a name, job and hobby are needed. Add more if you like: the more you share, the funnier their
+            character. Keep in-jokes kind, everyone will read them!
           </p>
           <div className="space-y-6">
             {guests.map((g, i) => (
@@ -272,71 +317,92 @@ export default function OrderForm({
                         <option value="older">Older adult</option>
                       </select>
                     </div>
+                    <div>
+                      <label htmlFor={`${g.id}-job`} className="label">Job (real or retired)</label>
+                      <input id={`${g.id}-job`} className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${g.id}-hobby`} className="label">Hobby or passion</label>
+                      <input id={`${g.id}-hobby`} className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor={`${g.id}-job`} className="label">Job (real or retired)</label>
-                    <input id={`${g.id}-job`} className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                <button
+                  type="button"
+                  onClick={() => toggleExtras(g.id)}
+                  aria-expanded={openExtras.has(g.id)}
+                  aria-controls={`${g.id}-extras`}
+                  className="mt-4 flex w-full items-center justify-between gap-3 rounded-lg border border-line/80 bg-paper/60 px-4 py-2.5 text-left text-sm font-bold text-plum transition hover:border-plum/40"
+                >
+                  <span>
+                    {openExtras.has(g.id) ? "Hide extra details" : `Add more about ${g.name.trim() || `guest ${i + 1}`}`}
+                    <span className="ml-2 font-normal text-muted">
+                      {hasExtras(g) && !openExtras.has(g.id) ? "(added)" : "(optional: habits, in-jokes, who can't be the killer)"}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className={`text-gold transition ${openExtras.has(g.id) ? "rotate-45" : ""}`}>
+                    +
+                  </span>
+                </button>
+                {openExtras.has(g.id) && (
+                  <div id={`${g.id}-extras`}>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor={`${g.id}-habit`} className="label">A famous habit (optional)</label>
+                        <input id={`${g.id}-habit`} className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them (optional)</label>
+                        <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-charname`} className="label">Preferred character name (optional)</label>
+                        <input id={`${g.id}-charname`} className="field" value={g.character_name ?? ""} maxLength={60} onChange={(e) => setGuest(g.id, { character_name: e.target.value })} placeholder={i === 0 ? "Aunty Sue Brightwater (leave blank to invent one)" : "Leave blank to invent one"} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-charnotes`} className="label">Character description or vibe (optional)</label>
+                        <input id={`${g.id}-charnotes`} className="field" value={g.character_notes ?? ""} maxLength={280} onChange={(e) => setGuest(g.id, { character_notes: e.target.value })} placeholder={i === 0 ? "Dramatic, secretly competitive, brings her own secateurs" : "Any personality or backstory notes"} />
+                      </div>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={g.protected_from_killer} onChange={(e) => setGuest(g.id, { protected_from_killer: e.target.checked })} />
+                        Can&apos;t be the killer
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={g.prefers_small_role} onChange={(e) => setGuest(g.id, { prefers_small_role: e.target.checked })} />
+                        Prefers a smaller role
+                      </label>
+                      <label className="flex items-center gap-2">
+                        Partner at the party:
+                        <select
+                          className="rounded border border-line bg-white px-2 py-1"
+                          value={g.partner_guest_id ?? ""}
+                          onChange={(e) => {
+                            const pid = e.target.value || undefined;
+                            setGuests((gs) =>
+                              gs.map((x) => {
+                                if (x.id === g.id) return { ...x, partner_guest_id: pid };
+                                if (pid && x.id === pid) return { ...x, partner_guest_id: g.id };
+                                if (x.partner_guest_id === g.id && x.id !== pid) return { ...x, partner_guest_id: undefined };
+                                return x;
+                              }),
+                            );
+                          }}
+                        >
+                          <option value="">None</option>
+                          {guests
+                            .filter((x) => x.id !== g.id)
+                            .map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.name || `Guest ${guests.indexOf(x) + 1}`}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </div>
                   </div>
-                  <div>
-                    <label htmlFor={`${g.id}-hobby`} className="label">Hobby or passion</label>
-                    <input id={`${g.id}-hobby`} className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-habit`} className="label">A famous habit</label>
-                    <input id={`${g.id}-habit`} className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them</label>
-                    <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-charname`} className="label">Preferred character name (optional)</label>
-                    <input id={`${g.id}-charname`} className="field" value={g.character_name ?? ""} maxLength={60} onChange={(e) => setGuest(g.id, { character_name: e.target.value })} placeholder={i === 0 ? "Aunty Sue Brightwater (leave blank to invent one)" : "Leave blank to invent one"} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-charnotes`} className="label">Character description or vibe (optional)</label>
-                    <input id={`${g.id}-charnotes`} className="field" value={g.character_notes ?? ""} maxLength={280} onChange={(e) => setGuest(g.id, { character_notes: e.target.value })} placeholder={i === 0 ? "Dramatic, secretly competitive, brings her own secateurs" : "Any personality or backstory notes"} />
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={g.protected_from_killer} onChange={(e) => setGuest(g.id, { protected_from_killer: e.target.checked })} />
-                    Can&apos;t be the killer
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={g.prefers_small_role} onChange={(e) => setGuest(g.id, { prefers_small_role: e.target.checked })} />
-                    Prefers a smaller role
-                  </label>
-                  <label className="flex items-center gap-2">
-                    Partner at the party:
-                    <select
-                      className="rounded border border-line bg-white px-2 py-1"
-                      value={g.partner_guest_id ?? ""}
-                      onChange={(e) => {
-                        const pid = e.target.value || undefined;
-                        setGuests((gs) =>
-                          gs.map((x) => {
-                            if (x.id === g.id) return { ...x, partner_guest_id: pid };
-                            if (pid && x.id === pid) return { ...x, partner_guest_id: g.id };
-                            if (x.partner_guest_id === g.id && x.id !== pid) return { ...x, partner_guest_id: undefined };
-                            return x;
-                          }),
-                        );
-                      }}
-                    >
-                      <option value="">None</option>
-                      {guests
-                        .filter((x) => x.id !== g.id)
-                        .map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name || `Guest ${guests.indexOf(x) + 1}`}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                </div>
+                )}
               </div>
             ))}
           </div>
@@ -354,44 +420,46 @@ export default function OrderForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {customisable.map((f) => (
               <div key={f.key}>
-                <label className="label">{f.label}</label>
+                <label htmlFor={`c-${f.key}`} className="label">
+                  {f.label}
+                </label>
                 {f.key === "victim_pronoun" ? (
-                  <select className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
+                  <select id={`c-${f.key}`} className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
                     <option value="he">he</option>
                     <option value="she">she</option>
                     <option value="they">they</option>
                   </select>
                 ) : (
-                  <input className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
+                  <input id={`c-${f.key}`} className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
                 )}
                 {f.help && <p className="mt-1 text-xs text-muted">{f.help}</p>}
               </div>
             ))}
             <div>
-              <label className="label">Family pet to include (optional)</label>
-              <input className="field" value={c.pet} maxLength={80} onChange={(e) => set("pet", e.target.value)} placeholder="Biscuit the labrador" />
+              <label htmlFor="c-pet" className="label">Family pet to include (optional)</label>
+              <input id="c-pet" className="field" value={c.pet} maxLength={80} onChange={(e) => set("pet", e.target.value)} placeholder="Biscuit the labrador" />
             </div>
             <div>
-              <label className="label">What&apos;s for dinner (optional)</label>
-              <input className="field" value={c.dinner_menu} maxLength={120} onChange={(e) => set("dinner_menu", e.target.value)} placeholder="Roast lamb, then pavlova" />
+              <label htmlFor="c-dinner" className="label">What&apos;s for dinner (optional)</label>
+              <input id="c-dinner" className="field" value={c.dinner_menu} maxLength={120} onChange={(e) => set("dinner_menu", e.target.value)} placeholder="Roast lamb, then pavlova" />
             </div>
             <div>
-              <label className="label">Tone</label>
-              <select className="field" value={c.tone} onChange={(e) => set("tone", e.target.value as Customisation["tone"])}>
+              <label htmlFor="c-tone" className="label">Tone</label>
+              <select id="c-tone" className="field" value={c.tone} onChange={(e) => set("tone", e.target.value as Customisation["tone"])}>
                 <option value="cosy">Cosy and silly</option>
                 <option value="classic">Classic whodunnit</option>
                 <option value="spooky">Spooky (still not gory)</option>
               </select>
             </div>
             <div>
-              <label className="label">Who is the killer?</label>
-              <select className="field" value={c.killer_guest_id} onChange={(e) => set("killer_guest_id", e.target.value)}>
+              <label htmlFor="c-killer" className="label">Who is the killer?</label>
+              <select id="c-killer" className="field" value={c.killer_guest_id} onChange={(e) => set("killer_guest_id", e.target.value)}>
                 <option value="random">Surprise me (picked at random)</option>
                 {guests
                   .filter((g) => g.age_band !== "teen")
                   .map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.name || g.id}
+                      {g.name || `Guest ${guests.indexOf(g) + 1}`}
                     </option>
                   ))}
               </select>
@@ -399,8 +467,8 @@ export default function OrderForm({
             </div>
           </div>
           <div>
-            <label className="label">Anything else about your family we could weave in? (optional)</label>
-            <textarea
+            <label htmlFor="c-extra" className="label">Anything else about your family we could weave in? (optional)</label>
+            <textarea id="c-extra"
               className="field min-h-24"
               maxLength={500}
               value={c.extra_family_details}
@@ -424,28 +492,28 @@ export default function OrderForm({
       {step === 2 && (
         <section className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Party date</label>
-            <input type="date" className="field" value={c.party_date} onChange={(e) => set("party_date", e.target.value)} />
+            <label htmlFor="c-party-date" className="label">Party date</label>
+            <input id="c-party-date" type="date" min={today || undefined} className="field" value={c.party_date} onChange={(e) => set("party_date", e.target.value)} />
           </div>
           <div>
-            <label className="label">Start time</label>
-            <input className="field" value={c.party_time} maxLength={20} onChange={(e) => set("party_time", e.target.value)} />
+            <label htmlFor="c-party-time" className="label">Start time</label>
+            <input id="c-party-time" className="field" value={c.party_time} maxLength={20} onChange={(e) => set("party_time", e.target.value)} />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Address for the invitations (optional)</label>
-            <input className="field" value={c.party_address} maxLength={140} onChange={(e) => set("party_address", e.target.value)} />
+            <label htmlFor="c-address" className="label">Address for the invitations (optional)</label>
+            <input id="c-address" className="field" value={c.party_address} maxLength={140} onChange={(e) => set("party_address", e.target.value)} />
           </div>
           <div>
-            <label className="label">Host&apos;s name for the invitations</label>
-            <input className="field" value={c.host_name} maxLength={40} onChange={(e) => set("host_name", e.target.value)} />
+            <label htmlFor="c-host" className="label">Host&apos;s name for the invitations</label>
+            <input id="c-host" className="field" value={c.host_name} maxLength={40} onChange={(e) => set("host_name", e.target.value)} />
           </div>
           <div>
-            <label className="label">Your email (we send the kit here)</label>
-            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="c-email" className="label">Your email (we send the kit here)</label>
+            <input id="c-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">A note on the invitations (optional)</label>
-            <input className="field" value={c.invite_message} maxLength={200} onChange={(e) => set("invite_message", e.target.value)} placeholder="BYO torch. And an alibi." />
+            <label htmlFor="c-invite" className="label">A note on the invitations (optional)</label>
+            <input id="c-invite" className="field" value={c.invite_message} maxLength={200} onChange={(e) => set("invite_message", e.target.value)} placeholder="BYO torch. And an alibi." />
           </div>
         </section>
       )}
@@ -464,7 +532,7 @@ export default function OrderForm({
                 <strong>Victim:</strong> {c.victim_name}
               </li>
               <li>
-                <strong>Party:</strong> {c.party_date} {c.party_time}
+                <strong>Party:</strong> {niceDate(c.party_date)}, {c.party_time}
               </li>
               <li>
                 <strong>Killer:</strong> {c.killer_guest_id === "random" ? "Picked at random" : guests.find((g) => g.id === c.killer_guest_id)?.name}
@@ -501,7 +569,11 @@ export default function OrderForm({
 
       <div className="mt-8 flex justify-between">
         {step > 0 ? (
-          <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>
+          <button type="button" className="btn-ghost" onClick={() => {
+              setError("");
+              setStep(step - 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}>
             Back
           </button>
         ) : (
