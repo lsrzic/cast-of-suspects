@@ -3,7 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { createHmac, timingSafeEqual } from "crypto";
 import type { Order } from "./types";
-import { getEngine, applyCustomisation } from "./engines";
+import { orderTitle } from "./custom-setting";
 import { siteUrl } from "./site";
 
 const FROM = process.env.EMAIL_FROM ?? "Whodunnit? <kits@whodunnit.nz>";
@@ -58,8 +58,7 @@ const wrap = (body: string) => `
 </div>`;
 
 function titleOf(o: Order) {
-  const e = getEngine(o.story_id);
-  return e ? applyCustomisation(e.title_template, o.customisation) : "Your murder mystery";
+  return orderTitle(o);
 }
 
 export async function sendKitEmail(o: Order) {

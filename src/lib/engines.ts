@@ -82,7 +82,10 @@ export function hasUnfilledPlaceholder(text: string): boolean {
   return /\{\w+\.\w+\}/.test(text);
 }
 
-export function priceForGuests(n: number): number {
-  // NZ$ cents: NZ$19.99 for 6–10 guests, NZ$24.99 for 11–16 guests
-  return n <= 10 ? 1999 : 2499;
+/** Extra charge (NZ$ cents) for moving a story to the customer's own setting. */
+export const CUSTOM_SETTING_EXTRA_CENTS = 1000;
+
+export function priceForGuests(n: number, customSetting = false): number {
+  // NZ$ cents: NZ$19.99 for 6–10 guests, NZ$24.99 for 11–16 guests, plus NZ$10 for your own setting
+  return (n <= 10 ? 1999 : 2499) + (customSetting ? CUSTOM_SETTING_EXTRA_CENTS : 0);
 }

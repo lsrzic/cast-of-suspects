@@ -22,6 +22,7 @@ npm install
 npm run dev                # http://localhost:3000
 npm run check:engines      # logic check on every story
 npm run test:order -- death-at-pukeko-bay 8   # build a full kit without payment
+npm run test:order -- death-at-pukeko-bay 8 "Mum's 60th at the Raglan surf club"   # same, in your own setting
 npm run build
 ```
 

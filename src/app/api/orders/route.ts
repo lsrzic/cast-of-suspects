@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     story_id: input.story_id,
     customisation: input.customisation,
     guests: input.guests,
-    amount_cents: priceForGuests(input.guests.length),
+    amount_cents: priceForGuests(input.guests.length, !!input.customisation.custom_setting),
     currency: "nzd",
     attempts: 0,
   };

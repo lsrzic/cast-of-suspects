@@ -3,7 +3,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
 import { checkToken, emailEnabled } from "@/lib/email";
-import { getEngine, applyCustomisation } from "@/lib/engines";
+import { getEngine } from "@/lib/engines";
+import { hasCustomSetting, loadCustomEngine, orderTitle } from "@/lib/custom-setting";
 import { getStoryArt } from "@/lib/story-art";
 import { loadStoredKit } from "@/lib/pipeline";
 import AutoRefresh from "@/components/AutoRefresh";
@@ -31,7 +32,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   const order = await getStore().getOrder(orderId);
   if (!order) return <p>We couldn&apos;t find this order. Please reply to your confirmation email and we&apos;ll sort it out.</p>;
   const e = getEngine(order.story_id);
-  const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
+  const title = orderTitle(order);
   const art = getStoryArt(order.story_id);
   const shouldClearDraft = sp.paid === "1" || order.status !== "pending_payment";
 
@@ -140,8 +141,9 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (order.personal_data_deleted) return <p>This kit has been deleted, as promised, 30 days after the party.</p>;
 
   const storedKit = await loadStoredKit(order.id);
+  const roles = (hasCustomSetting(order) && (await loadCustomEngine(order.id))) || e;
   const roleLabelFor = (roleId: string) =>
-    (e?.core_roles.find((r) => r.id === roleId)?.title ?? e?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
+    (roles?.core_roles.find((r) => r.id === roleId)?.title ?? roles?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
       " (the killer)",
       "",
     );

@@ -202,6 +202,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   "Your family pet and what's for dinner",
                   "The tone: cosy, classic or spooky",
                   "Who the killer is, or leave it to chance",
+                  "Or move the whole story to your own setting (+NZ$10)",
                 ].map((i) => (
                   <li key={i} className="flex gap-3">
                     <span className="text-gold" aria-hidden="true">

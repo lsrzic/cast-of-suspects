@@ -6,6 +6,8 @@ import type { Customisable, Customisation, GuestInput } from "@/lib/types";
 type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
 
 const STEPS = ["Your guests", "Make it yours", "Party details", "Check and pay"] as const;
+/** Extra NZ$ for "Your own setting". Keep in step with CUSTOM_SETTING_EXTRA_CENTS in lib/engines.ts. */
+const OWN_SETTING_EXTRA = 10;
 
 function stripPhoto(g: Guest): Omit<Guest, "photo" | "photoUrl"> {
   const copy = { ...g };
@@ -88,12 +90,14 @@ async function toJpeg(file: File): Promise<Blob> {
 
 export default function OrderForm({
   storyId,
+  storyTitle,
   min,
   max,
   customisable,
   defaults,
 }: {
   storyId: string;
+  storyTitle: string;
   min: number;
   max: number;
   customisable: Customisable[];
@@ -107,6 +111,8 @@ export default function OrderForm({
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // "Your own setting": the same tested plot, moved somewhere the customer describes.
+  const [ownSetting, setOwnSetting] = useState(false);
   // Which guests show their optional extras. Guest 1 starts open so people see the examples.
   const [openExtras, setOpenExtras] = useState<Set<string>>(() => new Set(["g1"]));
   const toggleExtras = (id: string) =>
@@ -137,6 +143,7 @@ export default function OrderForm({
         setOpenExtras(new Set((d.guests as Guest[]).filter(hasExtras).map((g) => g.id)));
       }
       if (d?.c) setC({ ...defaults, ...d.c });
+      if (d?.ownSetting) setOwnSetting(true);
       if (d?.email) setEmail(d.email);
     } catch {}
     setDraftDismissed(true);
@@ -144,11 +151,47 @@ export default function OrderForm({
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (!touched) return;
-    localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email }));
-  }, [guests, c, email, draftKey, touched]);
+    localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email, ownSetting }));
+  }, [guests, c, email, ownSetting, draftKey, touched]);
 
-  const price = guests.length <= 10 ? "19.99" : "24.99";
+  const price = ((guests.length <= 10 ? 19.99 : 24.99) + (ownSetting ? OWN_SETTING_EXTRA : 0)).toFixed(2);
   const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
+
+  /** Switches between the story's own setting and the customer's. Clears story-specific names they haven't changed. */
+  const chooseOwnSetting = (own: boolean) => {
+    setOwnSetting(own);
+    setTouched(true);
+    const keys = ["venue_name", "area_name", "dress_code"] as const;
+    setC((p) => {
+      const next = { ...p };
+      for (const k of keys) {
+        if (own && p[k] === defaults[k]) next[k] = "";
+        if (!own && !p[k].trim()) next[k] = defaults[k];
+      }
+      return next;
+    });
+  };
+  // A link like /stories/x/create?setting=own opens with "Your own setting" chosen.
+  useEffect(() => {
+    // Read once after hydration: the page is static, so the server can't see the query string.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("setting") === "own") chooseOwnSetting(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const labelFor = (f: Customisable) => {
+    if (!ownSetting) return f.label;
+    if (f.key === "venue_name") return "Name of the place";
+    if (f.key === "area_name") return "Town or area";
+    if (f.key === "dress_code") return "Dress code (optional, we'll suggest one)";
+    return f.label;
+  };
+  const helpFor = (f: Customisable) => {
+    if (!ownSetting) return f.help;
+    if (f.key === "venue_name") return "For example: Raglan Surf Club, or Mum and Dad's place.";
+    if (f.key === "area_name") return "For example: Raglan.";
+    if (f.key === "dress_code") return "Leave blank and we'll pick one that suits your setting.";
+    return f.help;
+  };
   const setGuest = (id: string, patch: Partial<Guest>) => setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, ...patch } : g)));
 
   const addGuest = () => {
@@ -171,7 +214,12 @@ export default function OrderForm({
       if (guests.every((g) => g.protected_from_killer || g.age_band === "teen")) return "At least one adult guest must be allowed to be the killer.";
     }
     if (step === 1) {
-      for (const f of customisable) if (!String(c[f.key] ?? "").trim()) return `Please fill in "${f.label}".`;
+      if (ownSetting && (c.custom_setting ?? "").trim().length < 15)
+        return "Tell us a little more about your setting, so we can move the story there.";
+      for (const f of customisable) {
+        if (ownSetting && f.key === "dress_code") continue;
+        if (!String(c[f.key] ?? "").trim()) return `Please fill in "${labelFor(f)}".`;
+      }
     }
     if (step === 2) {
       if (!c.party_date) return "Please choose the party date.";
@@ -179,7 +227,8 @@ export default function OrderForm({
       if (!/^\S+@\S+\.\S+$/.test(email)) return "Please enter your email so we can send your kit.";
     }
     return "";
-  }, [step, guests, c, email, customisable, today]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, guests, c, email, customisable, today, ownSetting]);
 
   const next = () => {
     if (stepError) return setError(stepError);
@@ -198,7 +247,7 @@ export default function OrderForm({
         story_id: storyId,
         email,
         accepted_terms: true,
-        customisation: c,
+        customisation: { ...c, custom_setting: ownSetting ? (c.custom_setting ?? "").trim() : "" },
         guests: guests.map((g) => ({ ...stripPhoto(g), partner_guest_id: g.partner_guest_id ?? "" })),
       };
       fd.set("order", JSON.stringify(payload));
@@ -416,12 +465,60 @@ export default function OrderForm({
 
       {step === 1 && (
         <section className="space-y-5">
+          <fieldset>
+            <legend className="label mb-2">Where is it set?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { own: false, title: `Keep the ${storyTitle} setting`, detail: "Rename the place and the victim if you like.", extra: "Included" },
+                {
+                  own: true,
+                  title: "Move it to your own setting",
+                  detail: "Your rugby club, your office party, a 70s disco. Same tested plot, rewritten for your place.",
+                  extra: `+NZ$${OWN_SETTING_EXTRA}`,
+                },
+              ].map((o) => (
+                <label
+                  key={String(o.own)}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm transition ${
+                    ownSetting === o.own ? "border-plum bg-white shadow-sm" : "border-line bg-white/60 hover:border-plum/40"
+                  }`}
+                >
+                  <input type="radio" name="setting" className="mt-0.5 shrink-0 self-start" checked={ownSetting === o.own} onChange={() => chooseOwnSetting(o.own)} />
+                  <span>
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold text-ink">
+                      {o.title}
+                      <span className="text-xs font-bold text-gold">{o.extra}</span>
+                    </span>
+                    <span className="mt-1 block leading-relaxed text-muted">{o.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {ownSetting && (
+            <div>
+              <label htmlFor="c-custom-setting" className="label">
+                Describe your setting
+              </label>
+              <textarea
+                id="c-custom-setting"
+                className="field min-h-24"
+                maxLength={400}
+                value={c.custom_setting ?? ""}
+                onChange={(e) => set("custom_setting", e.target.value)}
+                placeholder="Mum's 60th at the Raglan surf club, with a sausage sizzle, a meat raffle and the club's ancient trophy cabinet."
+              />
+              <p className="mt-1 text-xs text-muted">
+                Where it happens and what the occasion is. We keep the plot, clues and solution, and rewrite the places, people and props to fit.
+              </p>
+            </div>
+          )}
           <p className="text-muted">Change anything you like. The story&apos;s clues and solution stay exactly the same.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {customisable.map((f) => (
               <div key={f.key}>
                 <label htmlFor={`c-${f.key}`} className="label">
-                  {f.label}
+                  {labelFor(f)}
                 </label>
                 {f.key === "victim_pronoun" ? (
                   <select id={`c-${f.key}`} className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
@@ -432,7 +529,7 @@ export default function OrderForm({
                 ) : (
                   <input id={`c-${f.key}`} className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
                 )}
-                {f.help && <p className="mt-1 text-xs text-muted">{f.help}</p>}
+                {helpFor(f) && <p className="mt-1 text-xs text-muted">{helpFor(f)}</p>}
               </div>
             ))}
             <div>
@@ -528,6 +625,11 @@ export default function OrderForm({
               <li>
                 <strong>Setting:</strong> {c.venue_name}, {c.area_name}
               </li>
+              {ownSetting && (
+                <li>
+                  <strong>Your own setting:</strong> {c.custom_setting}
+                </li>
+              )}
               <li>
                 <strong>Victim:</strong> {c.victim_name}
               </li>

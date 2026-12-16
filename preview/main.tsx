@@ -128,7 +128,7 @@ function Create({ id }: { id: string }) {
     <div className="mx-auto max-w-4xl px-5 py-12">
       <p className="text-xs font-bold tracking-widest text-gold uppercase">Personalise</p>
       <h1 className="mt-1 font-display text-4xl text-plum">{e.title}</h1>
-      <OrderForm storyId={e.id} min={e.players.min} max={e.players.max} customisable={e.customisable} defaults={defaultCustomisation(e)} />
+      <OrderForm storyId={e.id} storyTitle={e.title} min={e.players.min} max={e.players.max} customisable={e.customisable} defaults={defaultCustomisation(e)} />
     </div>
   );
 }
