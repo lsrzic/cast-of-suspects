@@ -1,6 +1,7 @@
 import { getEngine, resolveEngine, fillRolePlaceholders, hasUnfilledPlaceholder, applyCustomisation } from "./engines";
 import { castRoles } from "./casting";
-import { writeNames, writeShared, writeCharacter, reviewKit } from "./writer";
+import { writeNames, writeShared, writeCharacter, reviewKit, writeReskin } from "./writer";
+import { buildCustomEngine, engineForOrder, hasCustomSetting, loadCustomEngine, ReskinError, saveCustomEngine } from "./custom-setting";
 import { renderKit } from "./pdf/render";
 import { getStore } from "./store";
 import { sendKitEmail, sendAdminAlert, emailEnabled } from "./email";
@@ -22,6 +23,8 @@ export async function processOrder(orderId: string): Promise<Order> {
 
   const progress = progressReporter(orderId);
   try {
+    await progress.flush(); // the first progress write must land before the order is updated below
+    order = await prepareCustomSetting(order);
     const kit = await buildKit(order, progress.report);
     progress.report({ step: "printing" });
     await progress.flush();
@@ -49,6 +52,33 @@ export async function processOrder(orderId: string): Promise<Order> {
 }
 
 export class NeedsReview extends Error {}
+
+/**
+ * For "Your own setting" orders: rewrites the story for the customer's setting once,
+ * proves the clue trail still works, and saves it so every later step and rebuild uses it.
+ */
+export async function prepareCustomSetting(order: Order): Promise<Order> {
+  if (!hasCustomSetting(order) || (await loadCustomEngine(order.id))) return order;
+  const base = getEngine(order.story_id);
+  if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
+  const resolved = resolveEngine(base, order.customisation);
+  let feedback: string[] | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reskin = await writeReskin(resolved, order.customisation, feedback);
+    try {
+      const custom = buildCustomEngine(resolved, reskin);
+      await saveCustomEngine(order.id, custom);
+      return getStore().updateOrder(order.id, {
+        custom_title: custom.title,
+        customisation: { ...order.customisation, dress_code: order.customisation.dress_code || custom.default_dress_code },
+      });
+    } catch (err) {
+      if (!(err instanceof ReskinError)) throw err;
+      feedback = err.problems;
+    }
+  }
+  throw new NeedsReview(`Couldn't fit the story to the customer's setting: ${feedback?.slice(0, 8).join(" | ")}`);
+}
 
 type ProgressPatch = Partial<Omit<KitProgress, "started_at">>;
 export type ReportProgress = (patch: ProgressPatch) => void;
@@ -87,9 +117,8 @@ async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]
 }
 
 export async function buildKit(order: Order, report: ReportProgress = () => {}): Promise<Kit> {
-  const base = getEngine(order.story_id);
-  if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
-  const engine = resolveEngine(base, order.customisation);
+  if (!getEngine(order.story_id)) throw new NeedsReview(`Unknown story ${order.story_id}`);
+  const engine = await engineForOrder(order);
   const casting = castRoles(engine, order.guests, order.customisation, order.id);
 
   let feedback: Map<string, string> = new Map();
@@ -209,8 +238,7 @@ export function deterministicChecks(
 
 async function renderAndStore(order: Order, kit: Kit) {
   const store = getStore();
-  const base = getEngine(order.story_id)!;
-  const engine = resolveEngine(base, order.customisation);
+  const engine = await engineForOrder(order);
   const photos: Record<string, Buffer | undefined> = {};
   await Promise.all(
     order.guests.map(async (g) => {
@@ -219,7 +247,7 @@ async function renderAndStore(order: Order, kit: Kit) {
   );
   const files = await renderKit({
     engine,
-    title: applyCustomisation(base.title_template, order.customisation),
+    title: order.custom_title ?? applyCustomisation(engine.title_template, order.customisation),
     c: order.customisation,
     shared: kit.shared,
     characters: kit.characters,

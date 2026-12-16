@@ -3,7 +3,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/store";
 import { checkToken, emailEnabled } from "@/lib/email";
-import { getEngine, applyCustomisation } from "@/lib/engines";
+import { getEngine } from "@/lib/engines";
+import { hasCustomSetting, loadCustomEngine, orderTitle } from "@/lib/custom-setting";
 import { getStoryArt } from "@/lib/story-art";
 import { loadStoredKit } from "@/lib/pipeline";
 import AutoRefresh from "@/components/AutoRefresh";
@@ -31,7 +32,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   const order = await getStore().getOrder(orderId);
   if (!order) return <p>We couldn&apos;t find this order. Please reply to your confirmation email and we&apos;ll sort it out.</p>;
   const e = getEngine(order.story_id);
-  const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
+  const title = orderTitle(order);
   const art = getStoryArt(order.story_id);
   const shouldClearDraft = sp.paid === "1" || order.status !== "pending_payment";
 
@@ -140,8 +141,9 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (order.personal_data_deleted) return <p>This kit has been deleted, as promised, 30 days after the party.</p>;
 
   const storedKit = await loadStoredKit(order.id);
+  const roles = (hasCustomSetting(order) && (await loadCustomEngine(order.id))) || e;
   const roleLabelFor = (roleId: string) =>
-    (e?.core_roles.find((r) => r.id === roleId)?.title ?? e?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
+    (roles?.core_roles.find((r) => r.id === roleId)?.title ?? roles?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
       " (the killer)",
       "",
     );
@@ -150,17 +152,31 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     <>
       {banner}
       <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">All done</p>
-      <h1 className="mt-1 font-display text-4xl text-pounamu">Your PDF is ready</h1>
+      <h1 className="mt-1 font-display text-4xl text-pounamu">Your kit is ready</h1>
       <p className="mt-2 text-muted">{title}</p>
       <p className="mt-4 leading-relaxed">
-        Download it below.
+        Your files are below.
         {order.email_sent ? (
           <>
-            {" "}We&apos;ve also emailed it to <strong>{order.email}</strong>.
+            {" "}We&apos;ve also emailed the link to <strong>{order.email}</strong>.
           </>
-        ) : null}{" "}
-        Start with the <strong>host guide</strong>, and don&apos;t read the solution at the back until the night!
+        ) : null}
       </p>
+
+      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Now", "Read the host guide, but stop at the solution page. Save that for the night."],
+          ["A week before", "Send each guest their invitation, then their booklet a few days later. Both are in the guest files zip."],
+          ["On the day", "Print the evidence pack and newspaper, and put each round's cards in its own envelope."],
+        ].map(([when, what], i) => (
+          <li key={when} className="rounded-xl border border-line bg-white/80 p-4 text-sm leading-relaxed">
+            <span className="font-serif text-xs font-bold tracking-[0.14em] text-gold uppercase">
+              {i + 1}. {when}
+            </span>
+            <span className="mt-1 block text-ink/85">{what}</span>
+          </li>
+        ))}
+      </ol>
 
       {storedKit ? (
         <KitPersonaliser

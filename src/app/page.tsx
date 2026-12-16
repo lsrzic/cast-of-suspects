@@ -68,6 +68,10 @@ const FAQ = [
     a: "Yes. Pick a specific guest, or let us choose at random. You can also protect guests (such as the birthday person or teens) from being cast as the killer.",
   },
   {
+    q: "Can we set the story somewhere else, like our own club or office?",
+    a: "Yes. Pick the story you like best, then choose \"Move it to your own setting\" and describe your place and occasion: a surf club 60th, an office Christmas do, a 70s disco. We keep the tested plot, clues and solution, and rewrite the places, people and props to fit. It's included at no extra cost.",
+  },
+  {
     q: "Can we play anywhere in New Zealand or overseas?",
     a: "Yes. Because it's delivered as a printable A4 PDF kit by email, you can print it at home anywhere in Aotearoa — from Auckland, Wellington and Christchurch to the family bach — or overseas.",
   },

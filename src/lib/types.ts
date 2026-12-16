@@ -132,6 +132,8 @@ export interface Customisation {
   host_name: string;
   invite_message: string;
   extra_family_details: string; // free text, used for flavour only
+  /** "Your own setting": the customer's description of where the story moves to. Empty keeps the story's own setting. */
+  custom_setting?: string;
 }
 
 export type OrderStatus =
@@ -163,6 +165,7 @@ export interface Order {
   personal_data_deleted?: boolean;
   progress?: KitProgress;
   email_sent?: boolean; // true once the kit email was actually sent
+  custom_title?: string; // the story's new title when it was moved to the customer's own setting
 }
 
 /** Live progress while a kit is being written, shown on the kit page. */

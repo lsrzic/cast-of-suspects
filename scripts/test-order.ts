@@ -31,6 +31,7 @@ const SAMPLE: Omit<GuestInput, "id" | "protected_from_killer" | "prefers_small_r
 async function main() {
   const storyId = process.argv[2] ?? "death-at-pukeko-bay";
   const count = Number(process.argv[3] ?? 8);
+  const customSetting = process.argv[4] ?? ""; // e.g. "Mum's 60th at the Raglan surf club"
   const engine = getEngine(storyId);
   if (!engine) throw new Error(`No story ${storyId}`);
   const store = getStore();
@@ -70,6 +71,7 @@ async function main() {
       host_name: "Sue",
       invite_message: "BYO torch. And an alibi.",
       tone: "cosy",
+      custom_setting: customSetting,
     },
     guests,
     amount_cents: priceForGuests(count),
