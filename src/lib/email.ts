@@ -102,12 +102,23 @@ export async function sendReviewRequestEmail(o: Order) {
   );
 }
 
+/** Admin link with no key. The key stays in the admin's own bookmark, not in email. */
+export function adminPageUrl() {
+  return `${siteUrl()}/admin`;
+}
+
+export function renderAdminAlert(o: Order, problem: string) {
+  return wrap(
+    `<p>Order <code>${escapeHtml(o.id)}</code> for ${escapeHtml(o.email)} needs a person to look at it.</p><p>Problem: ${escapeHtml(problem)}</p><p><a href="${adminPageUrl()}">Open admin</a></p>`,
+  );
+}
+
 export async function sendAdminAlert(o: Order, problem: string) {
   const to = process.env.ADMIN_EMAIL;
   if (!to) return;
   await send(
     to,
     `Order needs attention: ${o.id}`,
-    wrap(`<p>Order <code>${escapeHtml(o.id)}</code> for ${escapeHtml(o.email)} needs a person to look at it.</p><p>Problem: ${escapeHtml(problem)}</p><p><a href="${siteUrl()}/admin?key=${encodeURIComponent(process.env.ADMIN_KEY ?? "")}">Open admin</a></p>`),
+    renderAdminAlert(o, problem),
   );
 }

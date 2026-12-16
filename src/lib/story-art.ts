@@ -1,3 +1,5 @@
+import { canonicalStoryId } from "./engines";
+
 export interface StoryArt {
   image: string;
   alt: string;
@@ -7,8 +9,8 @@ export interface StoryArt {
 }
 
 export const STORY_ART: Record<string, StoryArt> = {
-  "silent-night-in-the-backyard": {
-    image: "/images/stories/silent-night-in-the-backyard.jpg",
+  "a-very-kiwi-christmas-murder": {
+    image: "/images/stories/a-very-kiwi-christmas-murder.jpg",
     alt: "Illustrated New Zealand backyard at summer dusk with a fairy-lit pōhutukawa tree, wooden cricket wickets, a pavlova on the table, and a ladder leaning against a garage roof with a Santa sleigh",
     eyebrow: "Christmas Day · Backyard",
     occasion: "Sunny family whodunnit",
@@ -39,7 +41,7 @@ export const STORY_ART: Record<string, StoryArt> = {
 
 export function getStoryArt(id: string): StoryArt {
   return (
-    STORY_ART[id] ?? {
+    STORY_ART[canonicalStoryId(id)] ?? {
       image: "/images/stories/death-at-pukeko-bay.jpg",
       alt: "Illustrated New Zealand murder mystery scene",
       eyebrow: "Original mystery",

@@ -2,12 +2,22 @@ import type { CharacterContent, Customisation, Engine } from "./types";
 import pukeko from "../../engines/death-at-pukeko-bay.json";
 import vineyard from "../../engines/till-death-at-the-vineyard.json";
 import skiLodge from "../../engines/snowed-in-at-the-lodge.json";
-import christmas from "../../engines/silent-night-in-the-backyard.json";
+import christmas from "../../engines/a-very-kiwi-christmas-murder.json";
 
 export const ENGINES: Engine[] = [christmas, pukeko, vineyard, skiLodge] as unknown as Engine[];
 
+/** Orders placed before the Christmas story was renamed still store the old id. */
+const LEGACY_STORY_IDS: Record<string, string> = {
+  "silent-night-in-the-backyard": "a-very-kiwi-christmas-murder",
+};
+
+export function canonicalStoryId(id: string): string {
+  return LEGACY_STORY_IDS[id] ?? id;
+}
+
 export function getEngine(id: string): Engine | undefined {
-  return ENGINES.find((e) => e.id === id);
+  const canonical = canonicalStoryId(id);
+  return ENGINES.find((e) => e.id === canonical);
 }
 
 const PRONOUNS = {

@@ -23,7 +23,7 @@
 6. Name tags and accusation slips
 
 ## Available Stories
-- **A Very Kiwi Christmas Murder** (`/stories/silent-night-in-the-backyard`): Christmas Day backyard cricket, a pavlova, and an uncle on the garage roof who never comes down for presents. 6–16 guests, 2–2.5 hours.
+- **A Very Kiwi Christmas Murder** (`/stories/a-very-kiwi-christmas-murder`): Christmas Day backyard cricket, a pavlova, and an uncle on the garage roof who never comes down for presents. 6–16 guests, 2–2.5 hours.
 - **Death at Pūkeko Bay** (`/stories/death-at-pukeko-bay`): A stormy weekend at the family bach, a flooded road, the power goes out, and the owner is found in the boatshed. 6–16 guests, 2–2.5 hours.
 - **Last Pour at Ashby Estate** (`/stories/till-death-at-the-vineyard`): A glamorous vineyard vintage-release dinner party, a prized decanter, and one very final toast in the barrel room. 6–16 guests, 2–2.5 hours.
 - **Snowed In at Kahu Lodge** (`/stories/snowed-in-at-the-lodge`): A Southern Alps blizzard traps guests at a cosy mountain ski lodge where a legend never returns from the sauna. 6–16 guests, 2–2.5 hours.
@@ -37,5 +37,5 @@
 ## Key Pages
 - Home: `/`
 - Free sample kit (PDF): `/sample/sample-kit.pdf`
-- Stories: `/stories/silent-night-in-the-backyard`, `/stories/death-at-pukeko-bay`, `/stories/till-death-at-the-vineyard`, `/stories/snowed-in-at-the-lodge`
+- Stories: `/stories/a-very-kiwi-christmas-murder`, `/stories/death-at-pukeko-bay`, `/stories/till-death-at-the-vineyard`, `/stories/snowed-in-at-the-lodge`
 - Legal: `/terms`, `/privacy`, `/refunds`
