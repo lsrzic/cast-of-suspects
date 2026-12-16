@@ -5,9 +5,10 @@ const dir = path.join(process.cwd(), "public", "fonts");
 let registered = false;
 
 /**
- * Pōhutukawa Summer type, matching the website's "Magazine" pairing:
- * DM Serif Display for headings, DM Sans for everything you read,
- * and PT Serif for in-story text (read-aloud scenes, evidence, the newspaper).
+ * Kit type, matching the Pūkeko Bay preview design:
+ * Playfair Display for headings, Lora for story text and italic ledes,
+ * DM Sans for instructions, and DM Mono for small labels.
+ * All four are SIL Open Font License.
  */
 export function registerFonts() {
   if (registered) return;
@@ -23,90 +24,106 @@ export function registerFonts() {
   });
   Font.register({
     family: "Display",
-    fonts: [
-      { src: path.join(dir, "DMSerifDisplay-Regular.ttf") },
-      { src: path.join(dir, "DMSerifDisplay-Italic.ttf"), fontStyle: "italic" },
-    ],
+    fonts: [{ src: path.join(dir, "PlayfairDisplay-Bold.ttf") }, { src: path.join(dir, "PlayfairDisplay-Bold.ttf"), fontWeight: 700 }],
   });
   Font.register({
     family: "Serif",
     fonts: [
-      { src: path.join(dir, "PT_Serif-Web-Regular.ttf") },
-      { src: path.join(dir, "PT_Serif-Web-Bold.ttf"), fontWeight: 700 },
+      { src: path.join(dir, "Lora-Regular.ttf") },
+      { src: path.join(dir, "Lora-Italic.ttf"), fontStyle: "italic" },
     ],
   });
+  Font.register({ family: "Mono", fonts: [{ src: path.join(dir, "DMMono-Regular.ttf") }] });
   Font.registerHyphenationCallback((w) => [w]);
   registered = true;
 }
 
-/** The website's Pōhutukawa Summer palette (src/app/globals.css). */
+/** Calm paper, deep bush green, and a muted rust for small labels. */
 export const C = {
-  ink: "#16221b",
-  green: "#1d4a35", // pounamu / bush green
-  greenDark: "#143826",
-  greenDeeper: "#0b2419",
-  gold: "#c98f0a", // kōwhai
-  goldLight: "#f3b61f",
-  goldText: "#8a6208", // kōwhai darkened so small text stays readable on paper
-  red: "#c8102e", // pōhutukawa
-  redText: "#a50e27",
-  paper: "#fbf7ee",
-  paperDeep: "#f4ead2",
-  paperSoft: "#f8f1e2",
-  card: "#fffdf8",
-  muted: "#5d6a63",
-  line: "#e2d6b8",
-  lineSoft: "#ece3cd",
-  // legacy name kept for older imports
-  plum: "#1d4a35",
+  ink: "#1d2622",
+  green: "#143e32",
+  greenSoft: "#3f5f54",
+  rust: "#9c3b2f",
+  gold: "#d9a531", // only for the logo's magnifying glass
+  paper: "#fffef9",
+  beige: "#f8f2e2",
+  mint: "#eaf1ea",
+  muted: "#5e6a64",
+  rule: "#143e32",
+  ruleSoft: "#c9cfc9",
+  dotted: "#7d8a83",
+  // older names, kept so nothing else breaks
+  paperSoft: "#f8f2e2",
+  paperDeep: "#f8f2e2",
+  card: "#fffef9",
+  line: "#c9cfc9",
+  lineSoft: "#e3e6e1",
+  redText: "#9c3b2f",
+  goldText: "#9c3b2f",
+  plum: "#143e32",
 };
 
-export const PAD_X = 50;
+export const PAD_X = 40;
 
 export const s = StyleSheet.create({
   page: {
-    paddingTop: 66,
-    paddingBottom: 64,
+    paddingTop: 76,
+    paddingBottom: 62,
     paddingHorizontal: PAD_X,
     fontFamily: "Sans",
-    fontSize: 10.5,
+    fontSize: 11,
     color: C.ink,
     backgroundColor: C.paper,
     lineHeight: 1.5,
   },
-  h1: { fontFamily: "Display", fontSize: 30, color: C.green, lineHeight: 1.12, marginBottom: 6 },
-  h2: { fontFamily: "Display", fontSize: 19, color: C.green, lineHeight: 1.2, marginTop: 18, marginBottom: 8 },
-  h3: { fontFamily: "Sans", fontWeight: 700, fontSize: 11, color: C.green, lineHeight: 1.35, marginTop: 12, marginBottom: 4 },
-  kicker: { fontFamily: "Sans", fontWeight: 700, fontSize: 7.5, letterSpacing: 1.6, textTransform: "uppercase", color: C.goldText, lineHeight: 1.3, marginBottom: 8 },
-  label: { fontFamily: "Sans", fontWeight: 700, fontSize: 7, letterSpacing: 1.3, textTransform: "uppercase", color: C.goldText, lineHeight: 1.3 },
+  kicker: { fontFamily: "Mono", fontSize: 7.5, letterSpacing: 0.8, textTransform: "uppercase", color: C.rust, lineHeight: 1.3, marginBottom: 8 },
+  label: { fontFamily: "Mono", fontSize: 7.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.rust, lineHeight: 1.35 },
+  h1: { fontFamily: "Display", fontSize: 36, color: C.green, lineHeight: 1.12, marginBottom: 6 },
+  h2: { fontFamily: "Display", fontSize: 19, color: C.green, lineHeight: 1.2, marginTop: 16, marginBottom: 6 },
+  h3: { fontFamily: "Display", fontSize: 13.5, color: C.green, lineHeight: 1.25 },
+  lede: { fontFamily: "Serif", fontStyle: "italic", fontSize: 14.5, color: C.green, lineHeight: 1.45, marginBottom: 8 },
+  story: { fontFamily: "Serif", fontSize: 12, lineHeight: 1.55, color: C.ink, marginBottom: 8 },
   p: { marginBottom: 7 },
-  lede: { fontSize: 12, color: C.muted, lineHeight: 1.45, marginBottom: 8 },
   muted: { color: C.muted },
-  small: { fontSize: 9, color: C.muted, lineHeight: 1.45 },
+  small: { fontSize: 9.5, color: C.muted, lineHeight: 1.45 },
   italic: { fontStyle: "italic" },
   bold: { fontWeight: 700 },
 
-  readAloud: {
-    backgroundColor: C.paperSoft,
-    borderLeftWidth: 2.5,
-    borderLeftColor: C.gold,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginVertical: 6,
-  },
+  readAloud: { backgroundColor: C.mint, paddingVertical: 11, paddingHorizontal: 14, marginVertical: 6 },
   readAloudText: { fontFamily: "Serif", fontSize: 11.5, lineHeight: 1.55, color: C.ink },
 
-  bullet: { flexDirection: "row", marginBottom: 4 },
-  bulletDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: C.gold, marginTop: 5.5, marginRight: 9 },
-  bulletText: { flex: 1 },
+  rule: { borderBottomWidth: 0.75, borderBottomColor: C.rule, marginVertical: 14 },
+  ruleSoft: { borderBottomWidth: 0.5, borderBottomColor: C.ruleSoft, marginVertical: 12 },
+  panel: { backgroundColor: C.beige, paddingVertical: 12, paddingHorizontal: 14, marginVertical: 8 },
+  cut: { borderWidth: 0.8, borderStyle: "dashed", borderColor: C.dotted, padding: 12, marginBottom: 10 },
 
-  rule: { borderBottomWidth: 0.75, borderBottomColor: C.line, marginVertical: 12 },
-  card: { borderWidth: 0.75, borderColor: C.line, borderRadius: 6, padding: 14, marginBottom: 10, backgroundColor: C.card },
-  cut: { borderWidth: 0.9, borderStyle: "dashed", borderColor: "#c9bb98", borderRadius: 4, padding: 14, marginBottom: 10, backgroundColor: C.card },
-  secret: { backgroundColor: C.greenDeeper, color: C.paper, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 6, borderLeftWidth: 3, borderLeftColor: C.red, marginVertical: 8 },
-
-  header: { position: "absolute", top: 28, left: PAD_X, right: PAD_X, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 7, borderBottomWidth: 0.6, borderBottomColor: C.line },
-  headerBrand: { fontFamily: "Sans", fontWeight: 700, fontSize: 7, letterSpacing: 1.8, color: C.green, textTransform: "uppercase" },
-  headerDoc: { fontFamily: "Sans", fontSize: 7.5, color: C.muted, letterSpacing: 0.4 },
-  footer: { position: "absolute", bottom: 28, left: PAD_X, right: PAD_X, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: C.muted },
+  header: {
+    position: "absolute",
+    top: 26,
+    left: PAD_X,
+    right: PAD_X,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: C.rule,
+  },
+  headerDoc: { fontFamily: "Mono", fontSize: 7.5, color: C.greenSoft, letterSpacing: 0.6, textTransform: "uppercase" },
+  footer: {
+    position: "absolute",
+    bottom: 24,
+    left: PAD_X,
+    right: PAD_X,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: 7,
+    borderTopWidth: 0.5,
+    borderTopColor: C.ruleSoft,
+    fontFamily: "Mono",
+    fontSize: 7,
+    letterSpacing: 0.6,
+    color: C.green,
+    textTransform: "uppercase",
+  },
 });
