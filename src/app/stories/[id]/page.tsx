@@ -99,6 +99,15 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
               <p className="mt-4 text-sm text-paper/70">
                 {PRICING.standardLabel} for up to 10 guests · {PRICING.largeLabel} for 11 to 16 · Instant printable PDF kit
               </p>
+              <p className="mt-3 max-w-xl text-sm text-paper/80">
+                <span className="font-bold text-gold-light">Want it somewhere else?</span>{" "}
+                <Link
+                  href={`/stories/${e.id}/create?setting=own`}
+                  className="font-bold text-paper underline decoration-gold-light/60 underline-offset-4 transition hover:text-gold-light"
+                >
+                  Move this story to your own setting →
+                </Link>
+              </p>
             </div>
 
             <figure className="bookplate-dark">
@@ -191,6 +200,21 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
               </ul>
             </section>
 
+            <section className="velvet-surface rounded-xl border border-gold/30 text-paper shadow-md">
+              <div className="p-6 sm:p-7">
+                <p className="text-xs font-bold tracking-[0.2em] text-gold-light uppercase">Your own setting · No extra cost</p>
+                <h2 className="mt-2 font-display text-2xl text-paper sm:text-3xl">Set it anywhere you like</h2>
+                <p className="mt-3 leading-relaxed text-paper/85">
+                  Love this mystery but not the location? Describe your own place and occasion, like{" "}
+                  <span className="font-serif italic">&ldquo;Mum&apos;s 60th at the Raglan surf club&rdquo;</span>. We rewrite the places, props,
+                  character titles and clues to fit, and keep the tested plot and solution.
+                </p>
+                <Link href={`/stories/${e.id}/create?setting=own`} className="btn-gold mt-6 w-full">
+                  Use my own setting →
+                </Link>
+              </div>
+            </section>
+
             <section className="rounded-xl border border-line bg-white/90 p-6 shadow-sm sm:p-7">
               <h2 className="font-display text-2xl text-pounamu sm:text-3xl">Make it yours</h2>
               <p className="mt-1.5 text-sm text-muted">
@@ -202,7 +226,6 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                   "Your family pet and what's for dinner",
                   "The tone: cosy, classic or spooky",
                   "Who the killer is, or leave it to chance",
-                  "Or move the whole story to your own setting, at no extra cost",
                 ].map((i) => (
                   <li key={i} className="flex gap-3">
                     <span className="text-gold" aria-hidden="true">

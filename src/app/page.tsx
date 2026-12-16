@@ -10,7 +10,7 @@ const STEPS = [
   {
     n: "01",
     title: "Pick a Kiwi story",
-    text: "A stormy bach at Pūkeko Bay, backyard Christmas cricket, a twilight vineyard toast or a snowed-in Southern Alps lodge. Every story has a tested clue trail that always works.",
+    text: "A stormy bach at Pūkeko Bay, backyard Christmas cricket, a twilight vineyard toast or a snowed-in Southern Alps lodge. Every story has a tested clue trail that always works, and you can move any of them to your own setting.",
   },
   {
     n: "02",
@@ -37,9 +37,16 @@ const FEATURES = [
   { num: "I", title: "Your guests are the suspects", text: "Every character is a playful version of a real guest, so the jokes land and nobody has to pretend to be a stranger." },
   { num: "II", title: "Their faces on everything", text: "Guest photos go on invitations, name tags, character booklets and the front page of the local newspaper." },
   { num: "III", title: "Vote on what happens next", text: "Twice a night the group votes on where to search. Each choice opens a different envelope, and the mystery always stays solvable." },
-  { num: "IV", title: "Properly Aotearoa", text: "Set in familiar Kiwi places — baches, backyard pavlovas, vineyards and mountain lodges — and renameable to your own town or family bach." },
+  { num: "IV", title: "Properly Aotearoa", text: "Set in familiar Kiwi places — baches, backyard pavlovas, vineyards and mountain lodges — or moved to your own setting, from the family bach to the local rugby club." },
   { num: "V", title: "Fair and solvable", text: "Each story is built on a fixed clue trail that we check for every guest count from 6 to 16. Sharp guests can genuinely work it out." },
   { num: "VI", title: "Instant and printable", text: "A ready-to-print A4 PDF kit arrives in your inbox within minutes of ordering. Print at home, in colour or black and white." },
+];
+
+const OWN_SETTING_EXAMPLES = [
+  "Mum's 60th at the Raglan surf club",
+  "The office Christmas do",
+  "Prizegiving night at the rugby club",
+  "A 70s disco in the garage",
 ];
 
 const FAQ = [
@@ -68,8 +75,8 @@ const FAQ = [
     a: "Yes. Pick a specific guest, or let us choose at random. You can also protect guests (such as the birthday person or teens) from being cast as the killer.",
   },
   {
-    q: "Can we set the story somewhere else, like our own club or office?",
-    a: "Yes. Pick the story you like best, then choose \"Move it to your own setting\" and describe your place and occasion: a surf club 60th, an office Christmas do, a 70s disco. We keep the tested plot, clues and solution, and rewrite the places, people and props to fit. It's included at no extra cost.",
+    q: "Can we create our own story or set it somewhere else, like our own club or office?",
+    a: "Yes. Pick the story you like best, then choose \"Move it to your own setting\" and describe your place and occasion: a surf club 60th, an office Christmas do, a 70s disco. We keep the tested plot, clues and solution, and rewrite the places, people and props to fit. It's included at no extra cost. You can't write a whole new plot from scratch, because the tested clue trail is what makes the mystery solvable.",
   },
   {
     q: "Can we play anywhere in New Zealand or overseas?",
@@ -155,6 +162,12 @@ export default function Home() {
                 How it works
               </Link>
             </div>
+            <p className="mt-5 max-w-xl text-sm text-paper/80">
+              <span className="font-bold text-gold-light">New:</span> set it anywhere you like.{" "}
+              <Link href="#your-own-setting" className="font-bold text-paper underline decoration-gold-light/60 underline-offset-4 transition hover:text-gold-light">
+                Move any story to your own setting →
+              </Link>
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-paper/80">
               <a
                 href="/sample/sample-kit.pdf"
@@ -289,6 +302,45 @@ export default function Home() {
               </Link>
             );
           })}
+        </div>
+
+        {/* Your own setting: any story, moved somewhere the customer describes */}
+        <div
+          id="your-own-setting"
+          className="velvet-surface mt-10 scroll-mt-24 rounded-2xl border border-gold/30 text-paper shadow-[0_22px_45px_-20px_rgba(15,41,33,0.45)]"
+        >
+          <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div>
+              <p className="text-xs font-bold tracking-[0.22em] text-gold-light uppercase">Or set it anywhere · No extra cost</p>
+              <h3 className="mt-3 font-display text-3xl leading-tight text-paper sm:text-4xl">Move any story to your own setting</h3>
+              <p className="mt-4 max-w-xl font-serif text-lg leading-relaxed text-paper/85">
+                Pick the story you like, then tell us where your party is and what it&apos;s for. We rewrite the places, props, character titles and clues to fit, and keep the tested plot and solution so the mystery still works.
+              </p>
+              <ul className="mt-6 flex flex-wrap gap-2.5">
+                {OWN_SETTING_EXAMPLES.map((ex) => (
+                  <li key={ex} className="rounded-full border border-gold-light/35 bg-pounamu-deeper/60 px-3.5 py-1.5 font-serif text-sm italic text-paper/90">
+                    &ldquo;{ex}&rdquo;
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-gold-light/20 bg-pounamu-deeper/70 p-5 sm:p-6">
+              <p className="text-sm font-bold text-gold-light">Start with a story</p>
+              <ul className="mt-3 divide-y divide-paper/10">
+                {ENGINES.map((e) => (
+                  <li key={e.id}>
+                    <Link
+                      href={`/stories/${e.id}/create?setting=own`}
+                      className="group flex items-center justify-between gap-3 py-3 text-paper transition hover:text-gold-light"
+                    >
+                      <span className="font-display text-lg leading-tight">{e.title}</span>
+                      <span className="shrink-0 text-sm font-bold text-gold-light transition group-hover:translate-x-0.5">Use my setting →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
 
