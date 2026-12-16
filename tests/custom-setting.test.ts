@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENGINES, defaultCustomisation, resolveEngine, priceForGuests } from "../src/lib/engines";
+import { ENGINES, defaultCustomisation, resolveEngine } from "../src/lib/engines";
 import { applyReskin, buildCustomEngine, mockReskin, ReskinError, reskinProblems, rewritableTexts, type Reskin } from "../src/lib/custom-setting";
 
 /** A full rewrite that renames every location and rewords every text, keeping times and placeholders. */
@@ -74,8 +74,3 @@ test("a re-skin can't touch ids or clue links", () => {
   assert.equal(out.evidence[0].id, e.evidence[0].id);
 });
 
-test("your own setting adds NZ$10", () => {
-  assert.equal(priceForGuests(8, true), 2999);
-  assert.equal(priceForGuests(12, true), 3499);
-  assert.equal(priceForGuests(8), 1999);
-});

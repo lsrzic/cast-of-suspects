@@ -69,7 +69,7 @@ const FAQ = [
   },
   {
     q: "Can we set the story somewhere else, like our own club or office?",
-    a: "Yes. Pick the story you like best, then choose \"Move it to your own setting\" and describe your place and occasion: a surf club 60th, an office Christmas do, a 70s disco. We keep the tested plot, clues and solution, and rewrite the places, people and props to fit. It's NZ$10 extra.",
+    a: "Yes. Pick the story you like best, then choose \"Move it to your own setting\" and describe your place and occasion: a surf club 60th, an office Christmas do, a 70s disco. We keep the tested plot, clues and solution, and rewrite the places, people and props to fit. It's included at no extra cost.",
   },
   {
     q: "Can we play anywhere in New Zealand or overseas?",

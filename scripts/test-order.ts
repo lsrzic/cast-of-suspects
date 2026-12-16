@@ -74,7 +74,7 @@ async function main() {
       custom_setting: customSetting,
     },
     guests,
-    amount_cents: priceForGuests(count, !!customSetting),
+    amount_cents: priceForGuests(count),
     currency: "nzd",
     attempts: 0,
   };

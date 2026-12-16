@@ -6,8 +6,6 @@ import type { Customisable, Customisation, GuestInput } from "@/lib/types";
 type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
 
 const STEPS = ["Your guests", "Make it yours", "Party details", "Check and pay"] as const;
-/** Extra NZ$ for "Your own setting". Keep in step with CUSTOM_SETTING_EXTRA_CENTS in lib/engines.ts. */
-const OWN_SETTING_EXTRA = 10;
 
 function stripPhoto(g: Guest): Omit<Guest, "photo" | "photoUrl"> {
   const copy = { ...g };
@@ -154,7 +152,7 @@ export default function OrderForm({
     localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email, ownSetting }));
   }, [guests, c, email, ownSetting, draftKey, touched]);
 
-  const price = ((guests.length <= 10 ? 19.99 : 24.99) + (ownSetting ? OWN_SETTING_EXTRA : 0)).toFixed(2);
+  const price = guests.length <= 10 ? "19.99" : "24.99";
   const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
 
   /** Switches between the story's own setting and the customer's. Clears story-specific names they haven't changed. */
@@ -474,7 +472,7 @@ export default function OrderForm({
                   own: true,
                   title: "Move it to your own setting",
                   detail: "Your rugby club, your office party, a 70s disco. Same tested plot, rewritten for your place.",
-                  extra: `+NZ$${OWN_SETTING_EXTRA}`,
+                  extra: "Included",
                 },
               ].map((o) => (
                 <label
