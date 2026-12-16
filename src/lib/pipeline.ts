@@ -1,50 +1,155 @@
+import { randomUUID } from "crypto";
 import { getEngine, resolveEngine, fillRolePlaceholders, hasUnfilledPlaceholder, applyCustomisation } from "./engines";
 import { castRoles } from "./casting";
-import { writeNames, writeShared, writeCharacter, reviewKit } from "./writer";
+import { writeNames, writeShared, writeCharacter, reviewKit, type CharacterNames } from "./writer";
 import { renderKit } from "./pdf/render";
-import { getStore } from "./store";
-import { sendKitEmail, sendAdminAlert, emailEnabled } from "./email";
-import type { CharacterContent, Engine, GuestInput, Kit, KitProgress, Order, ReviewResult, SharedContent } from "./types";
+import { getStore, type Store } from "./store";
+import { sendKitEmail, sendAdminAlert, emailEnabled, downloadToken } from "./email";
+import { siteUrl } from "./site";
+import {
+  GENERATION_BUDGET_MS,
+  HEARTBEAT_MS,
+  LostLock,
+  MAX_GENERATION_CLAIMS,
+  RetryLater,
+  freshLock,
+  lockIsBusy,
+  mergeProgress,
+  nextClaimCount,
+  shouldRewrite,
+  shouldRunReview,
+} from "./generation";
+import type { CharacterContent, Engine, GuestInput, Kit, KitDraft, KitProgress, Order, ReviewResult, SharedContent } from "./types";
 
-const MAX_ATTEMPTS = 3;
-
-/** Runs a paid order from casting to delivered email. Safe to call more than once. */
-export async function processOrder(orderId: string): Promise<Order> {
-  const store = getStore();
-  let order = await store.getOrder(orderId);
-  if (!order) throw new Error(`Order ${orderId} not found`);
-  if (order.status !== "paid" && order.status !== "generating") return order;
-  if (order.attempts >= MAX_ATTEMPTS) {
-    return store.updateOrder(orderId, { status: "needs_review", error: "Too many attempts" });
+/** Runs a paid order from casting to delivered email. Safe to call more than once; a live run is left alone. */
+export async function processOrder(orderId: string, store: Store = getStore()): Promise<Order> {
+  const claimed = await claimGeneration(orderId, store);
+  if (!claimed) {
+    const order = await store.getOrder(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+    return order;
   }
 
-  order = await store.updateOrder(orderId, { status: "generating", attempts: order.attempts + 1, error: undefined });
+  const { order, token } = claimed;
+  const started = Date.now();
+  const ac = new AbortController();
+  const heartbeat = setInterval(() => {
+    void touchLock(store, orderId, token).then((state) => {
+      if (state === "lost") ac.abort();
+    });
+  }, HEARTBEAT_MS);
+  const progress = progressReporter(store, orderId, token, ac, order.progress);
+  const drafts = draftWriter(store, orderId, token);
+    const deadline = started + GENERATION_BUDGET_MS;
 
-  const progress = progressReporter(orderId);
   try {
-    const kit = await buildKit(order, progress.report);
+    const kit = await buildKit(order, progress.report, {
+      deadline,
+      signal: ac.signal,
+      saveDraft: drafts.save,
+    });
+    // Leave the last slice of the 300s limit for handing off, not for starting a print we cannot finish.
+    if (Date.now() - started > 275_000) throw new RetryLater("Saving the written booklets and printing on the next pass.");
     progress.report({ step: "printing" });
     await progress.flush();
+    await drafts.flush();
     const files = await renderAndStore(order, kit);
-    order = await store.updateOrder(orderId, { kit_files: files, status: "delivered", error: kit.review_notes, email_sent: false });
-    // The kit is delivered on the page either way, so an email problem must never undo that.
+    const done = await casIfToken(store, orderId, token, {
+      kit_files: files,
+      status: "delivered",
+      error: kit.review_notes,
+      email_sent: false,
+      generation: undefined,
+      draft: undefined,
+    });
+    if (!done) return (await store.getOrder(orderId)) ?? order;
+    let saved = done;
     try {
       if (emailEnabled()) {
-        await sendKitEmail(order);
-        order = await store.updateOrder(orderId, { email_sent: true });
+        await sendKitEmail(saved);
+        saved = await store.updateOrder(orderId, { email_sent: true });
       }
     } catch (err) {
       console.error("Kit email failed", orderId, err);
     }
-    if (kit.review_notes) await sendAdminAlert(order, `Delivered, but please check: ${kit.review_notes}`).catch(() => undefined);
-    return order;
+    if (kit.review_notes) await sendAdminAlert(saved, `Delivered, but please check: ${kit.review_notes}`).catch(() => undefined);
+    return saved;
   } catch (err) {
-    await progress.flush(); // so a late progress write can't overwrite the status below
+    await progress.flush().catch(() => undefined);
+    await drafts.flush().catch(() => undefined);
+    if (err instanceof LostLock || ac.signal.aborted) return (await store.getOrder(orderId)) ?? order;
     const message = err instanceof Error ? err.message : String(err);
-    const status = order.attempts >= MAX_ATTEMPTS || err instanceof NeedsReview ? "needs_review" : "paid";
-    order = await store.updateOrder(orderId, { status, error: message });
-    if (status === "needs_review") await sendAdminAlert(order, message);
-    return order;
+    const giveUp = order.attempts >= MAX_GENERATION_CLAIMS || err instanceof NeedsReview;
+    const status = giveUp ? "needs_review" : "paid";
+    const saved = await casIfToken(store, orderId, token, { status, error: message.slice(0, 900), generation: undefined });
+    if (!saved) return (await store.getOrder(orderId)) ?? order;
+    if (status === "needs_review") await sendAdminAlert(saved, message).catch(() => undefined);
+    else await chainResume(orderId);
+    return saved;
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+/**
+ * Takes the order if nobody holds a fresh lock. Returns null when another run is
+ * already writing, or when this order should no longer be generated.
+ */
+export async function claimGeneration(orderId: string, store: Store = getStore()): Promise<{ order: Order; token: string } | null> {
+  for (let i = 0; i < 5; i++) {
+    const cur = await store.getOrder(orderId);
+    if (!cur) throw new Error(`Order ${orderId} not found`);
+    if (cur.status !== "paid" && cur.status !== "generating") return null;
+    if (lockIsBusy(cur)) return null;
+    const claims = nextClaimCount(cur);
+    if (claims > MAX_GENERATION_CLAIMS) {
+      await store.updateOrder(orderId, { status: "needs_review", error: cur.error || "Too many attempts", generation: undefined });
+      return null;
+    }
+    const token = randomUUID();
+    const next = await store.compareAndSwap(orderId, cur.updated_at, {
+      status: "generating",
+      attempts: claims,
+      error: undefined,
+      generation: freshLock(claims, token),
+    });
+    if (next?.generation?.token === token) return { order: next, token };
+  }
+  return null;
+}
+
+async function touchLock(store: Store, orderId: string, token: string): Promise<"ok" | "lost" | "retry"> {
+  try {
+    const cur = await store.getOrder(orderId);
+    if (!cur || cur.generation?.token !== token) return "lost";
+    const saved = await store.compareAndSwap(orderId, cur.updated_at, {
+      generation: { ...cur.generation, heartbeat_at: new Date().toISOString() },
+    });
+    return saved ? "ok" : "retry";
+  } catch (err) {
+    console.error("Heartbeat failed", orderId, err);
+    return "retry";
+  }
+}
+
+async function casIfToken(store: Store, orderId: string, token: string, patch: Partial<Order>): Promise<Order | null> {
+  for (let i = 0; i < 6; i++) {
+    const cur = await store.getOrder(orderId);
+    if (!cur || cur.generation?.token !== token) return null;
+    const saved = await store.compareAndSwap(orderId, cur.updated_at, patch);
+    if (saved) return saved;
+  }
+  return null;
+}
+
+/** Starts another invocation so a closed tab still gets a resume. The kit page does this too. */
+async function chainResume(orderId: string) {
+  if (process.env.VERCEL !== "1") return;
+  try {
+    const url = `${siteUrl()}/api/kit/${orderId}/resume?t=${downloadToken(orderId)}`;
+    await fetch(url, { method: "POST" });
+  } catch (err) {
+    console.error("Could not continue kit generation", orderId, err);
   }
 }
 
@@ -54,20 +159,49 @@ type ProgressPatch = Partial<Omit<KitProgress, "started_at">>;
 export type ReportProgress = (patch: ProgressPatch) => void;
 
 /**
- * Saves progress for the kit page. Writes are queued one at a time so they
- * never race each other, and a failed write never stops the kit.
+ * Saves progress for the kit page. Writes are queued, and a write that no longer
+ * holds the lock is dropped so a finished order cannot be pulled back to "generating".
  */
-function progressReporter(orderId: string) {
-  const store = getStore();
-  let current: KitProgress = { step: "casting", started_at: new Date().toISOString() };
+function progressReporter(store: Store, orderId: string, token: string, ac: AbortController, initial?: KitProgress) {
+  const now = new Date().toISOString();
+  let current: KitProgress = initial ?? { step: "casting", started_at: now, reported_at: now };
   let chain: Promise<unknown> = Promise.resolve();
   const report: ReportProgress = (patch) => {
-    current = { ...current, ...patch };
+    current = mergeProgress(current, { ...current, ...patch, reported_at: new Date().toISOString() });
     const snapshot = current;
-    chain = chain.then(() => store.updateOrder(orderId, { progress: snapshot })).catch(() => undefined);
+    chain = chain
+      .then(async () => {
+        const saved = await casIfToken(store, orderId, token, { progress: snapshot });
+        if (!saved) {
+          const cur = await store.getOrder(orderId);
+          if (!cur || cur.generation?.token !== token) ac.abort();
+        }
+      })
+      .catch(() => undefined);
   };
-  report({});
+  if (!initial) report({});
   return { report, flush: () => chain };
+}
+
+function draftWriter(store: Store, orderId: string, token: string) {
+  let chain: Promise<void> = Promise.resolve();
+  const save = (partial: KitDraft) => {
+    const run = chain.then(async () => {
+      for (let i = 0; i < 8; i++) {
+        const cur = await store.getOrder(orderId);
+        if (!cur || cur.generation?.token !== token) throw new LostLock();
+        const saved = await store.compareAndSwap(orderId, cur.updated_at, { draft: partial });
+        if (saved) return;
+      }
+      throw new Error("Could not save the finished part of the kit.");
+    });
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+  return { save, flush: () => chain };
 }
 
 // Every booklet is written at the same time; a kit has at most 16 guests.
@@ -86,39 +220,86 @@ async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]
   return out;
 }
 
-export async function buildKit(order: Order, report: ReportProgress = () => {}): Promise<Kit> {
+export type BuildKitOptions = {
+  deadline?: number;
+  signal?: AbortSignal;
+  saveDraft?: (draft: KitDraft) => Promise<void>;
+};
+
+export async function buildKit(order: Order, report: ReportProgress = () => {}, options: BuildKitOptions = {}): Promise<Kit> {
   const base = getEngine(order.story_id);
   if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
   const engine = resolveEngine(base, order.customisation);
   const casting = castRoles(engine, order.guests, order.customisation, order.id);
+  const deadline = options.deadline ?? Number.POSITIVE_INFINITY;
+  const timeLeft = () => deadline - Date.now();
+  const check = () => {
+    if (options.signal?.aborted) throw new LostLock();
+  };
+  const persist = async (partial: KitDraft) => {
+    if (options.saveDraft) await options.saveDraft(partial);
+  };
+
+  let names: CharacterNames | null =
+    order.draft?.names && order.draft.names.length === order.guests.length ? order.draft.names : null;
+  let shared: SharedContent | null = order.draft?.shared ?? null;
+  let characters: CharacterContent[] = (order.draft?.characters ?? []).filter(
+    (c) => c.role_id === casting.assignments[c.guest_id] && order.guests.some((g) => g.id === c.guest_id),
+  );
 
   let feedback: Map<string, string> = new Map();
-  let shared: SharedContent | null = null;
-  let characters: CharacterContent[] = [];
 
-  // Names come first so the shared scenes and every booklet can be written in parallel and agree.
-  const names = await writeNames(engine, order.customisation, order.guests, casting);
-  const allNames = order.guests.map((g) => ({
-    guest_id: g.id,
-    character_name: nameFor(names, g),
-    role: titleFor(engine, casting.assignments[g.id]),
-  }));
+  check();
+  if (!names) {
+    names = await writeNames(engine, order.customisation, order.guests, casting, { signal: options.signal });
+    await persist({ names });
+  }
+
   const cast: NonNullable<KitProgress["cast"]> = order.guests.map((g) => ({
     guest_id: g.id,
     guest_name: g.name,
-    character_name: nameFor(names, g),
+    character_name: nameFor(names!, g),
+    tagline: characters.find((c) => c.guest_id === g.id)?.tagline,
   }));
   report({ step: "writing", cast: [...cast] });
 
+  const finish = async (review_notes?: string): Promise<Kit> => {
+    if (!shared) throw new Error("Shared scenes missing");
+    await persist({ names: names!, shared, characters });
+    return { order_id: order.id, engine_id: engine.id, casting, shared, characters, review_notes };
+  };
+
   for (let round = 0; round < 2; round++) {
+    check();
     const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
     const needShared: boolean = shared === null || feedback.has("shared");
+    if ((toWrite.length > 0 || needShared) && round > 0 && !shouldRewrite(timeLeft())) {
+      throw new RetryLater("Saving finished booklets and continuing the rewrite.");
+    }
+
     const [sharedRes, written]: [{ shared: SharedContent } | null, CharacterContent[]] = await Promise.all([
       needShared
-        ? writeShared(engine, order.customisation, order.guests, casting, names, feedback.get("shared"))
+        ? writeShared(engine, order.customisation, order.guests, casting, names, feedback.get("shared"), { signal: options.signal }).then(
+            async (res) => {
+              await persist({ shared: res.shared });
+              return res;
+            },
+          )
         : Promise.resolve(null),
       mapLimit(toWrite, async (g) => {
-        const ch = await writeCharacter(engine, order.customisation, g, casting.assignments[g.id], nameFor(names, g), allNames, feedback.get(g.id), names.find((n) => n.guest_id === g.id)?.extras);
+        check();
+        const ch = await writeCharacter(
+          engine,
+          order.customisation,
+          g,
+          casting.assignments[g.id],
+          nameFor(names!, g),
+          allNames(order, engine, names!, casting.assignments),
+          feedback.get(g.id),
+          names!.find((n) => n.guest_id === g.id)?.extras ?? [],
+          { signal: options.signal },
+        );
+        await persist({ characters: [ch] });
         if (round === 0) {
           const i = cast.findIndex((x) => x.guest_id === g.id);
           if (i >= 0) cast[i] = { ...cast[i], tagline: ch.tagline };
@@ -133,19 +314,34 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
 
     report({ step: "checking" });
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
+    if (!problems.length && !shouldRunReview(timeLeft())) return finish();
+
     let review: ReviewResult = { pass: true, problems: [] };
-    if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
-    if (!problems.length && (review.pass || round === 1)) {
-      // After the rewrite, notes from the AI checker alone don't hold the kit back:
-      // the structural checks passed, so the customer gets it and a person reviews the notes.
-      const review_notes = review.pass ? undefined : review.problems.map((p) => `${p.where}: ${p.problem}`).join(" | ").slice(0, 1500);
-      return { order_id: order.id, engine_id: engine.id, casting, shared, characters, review_notes };
+    if (!problems.length) {
+      check();
+      review = await reviewKit(engine, order.guests, shared, characters, { signal: options.signal });
     }
-    problems.push(...review.problems);
-    feedback = groupProblems(problems, order.guests);
+    const reviewNotes = review.pass ? undefined : review.problems.map((p) => `${p.where}: ${p.problem}`).join(" | ").slice(0, 1500);
+    if (!problems.length && (review.pass || round === 1 || !shouldRewrite(timeLeft()))) return finish(reviewNotes);
+
+    if (problems.length && round === 1) {
+      throw new NeedsReview(`Kit failed checks twice: ${problems.map((p) => p.problem).join(" | ").slice(0, 900)}`);
+    }
+    if (problems.length && !shouldRewrite(timeLeft())) {
+      throw new RetryLater(`Kit needs another writing pass: ${problems.map((p) => p.problem).join(" | ").slice(0, 500)}`);
+    }
+    feedback = groupProblems([...problems, ...review.problems], order.guests);
     report({ step: "polishing" });
   }
   throw new NeedsReview(`Kit failed checks twice: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
+}
+
+function allNames(order: Order, engine: Engine, names: CharacterNames, assignments: Record<string, string>) {
+  return order.guests.map((g) => ({
+    guest_id: g.id,
+    character_name: nameFor(names, g),
+    role: titleFor(engine, assignments[g.id]),
+  }));
 }
 
 function nameFor(names: { guest_id: string; character_name: string }[], g: GuestInput) {

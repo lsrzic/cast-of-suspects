@@ -27,8 +27,12 @@ export async function POST(request: Request) {
     if (orderId && (session.payment_status === "paid" || session.payment_status === "no_payment_required")) {
       const order = await store.getOrder(orderId);
       if (order && order.status === "pending_payment") {
-        await store.updateOrder(orderId, { status: "paid", amount_cents: session.amount_total ?? order.amount_cents });
-        after(() => processOrder(orderId).catch(console.error));
+        // Only the webhook that wins this update starts generation, so a Stripe retry cannot start a second run.
+        const paid = await store.compareAndSwap(orderId, order.updated_at, {
+          status: "paid",
+          amount_cents: session.amount_total ?? order.amount_cents,
+        });
+        if (paid) after(() => processOrder(orderId).catch(console.error));
       }
     }
   }

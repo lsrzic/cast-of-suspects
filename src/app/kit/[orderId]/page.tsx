@@ -5,10 +5,12 @@ import { getStore } from "@/lib/store";
 import { checkToken, emailEnabled } from "@/lib/email";
 import { getEngine, applyCustomisation } from "@/lib/engines";
 import { getStoryArt } from "@/lib/story-art";
+import { kitProgressView } from "@/lib/generation";
 import { loadStoredKit } from "@/lib/pipeline";
 import AutoRefresh from "@/components/AutoRefresh";
 import ClearDraft from "@/components/ClearDraft";
 import KitPersonaliser from "@/components/KitPersonaliser";
+import KitProgress from "@/components/KitProgress";
 
 export const metadata: Metadata = { title: "Your kit", robots: { index: false } };
 
@@ -57,25 +59,8 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     );
   }
   if (order.status === "paid" || order.status === "generating") {
-    const progress = order.progress;
-    const step = progress?.step ?? "casting";
-    const cast = progress?.cast ?? [];
-    const written = cast.filter((c) => c.tagline).length;
-    // One simple bar: casting, then booklets (most of the time), then checks and printing.
-    const percent = {
-      casting: 8,
-      writing: 15 + Math.round((cast.length ? written / cast.length : 0) * 55),
-      checking: 75,
-      polishing: 85,
-      printing: 95,
-    }[step];
-    const status = {
-      casting: "Casting your guests...",
-      writing: `Writing character booklets (${written} of ${cast.length || order.guests.length})...`,
-      checking: "Checking every clue adds up...",
-      polishing: "Polishing a few details...",
-      printing: "Printing your PDFs...",
-    }[step];
+    const view = kitProgressView(order);
+    const cast = view.cast;
     return (
       <>
         <AutoRefresh seconds={4} />
@@ -84,29 +69,16 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
         <h1 className="mt-1 font-display text-4xl text-pounamu">We&apos;re writing your kit</h1>
         <p className="mt-2 text-muted">{title}</p>
 
-        <div
-          className="mt-8 h-4 w-full overflow-hidden rounded-full bg-line"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Kit progress"
-        >
-          <div className="h-full rounded-full bg-pounamu transition-all duration-700" style={{ width: `${percent}%` }} />
-        </div>
-        <p className="mt-3 flex justify-between text-sm">
-          <span className="font-bold">{status}</span>
-          <span className="text-muted">{percent}%</span>
-        </p>
-        <p className="mt-6 leading-relaxed">
-          This takes about 3 minutes. Your download will appear right here
-          {emailEnabled() ? (
-            <>
-              , and we&apos;ll also email it to <strong>{order.email}</strong>
-            </>
-          ) : null}
-          .
-        </p>
+        <KitProgress
+          orderId={order.id}
+          token={t!}
+          percent={view.percent}
+          label={view.label}
+          stale={view.stale}
+          needsResume={view.resume}
+          email={order.email}
+          emailOn={emailEnabled()}
+        />
 
         {cast.length > 0 && (
           <section className="mt-10">

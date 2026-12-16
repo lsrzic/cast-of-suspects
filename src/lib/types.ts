@@ -163,12 +163,33 @@ export interface Order {
   personal_data_deleted?: boolean;
   progress?: KitProgress;
   email_sent?: boolean; // true once the kit email was actually sent
+  /** Finished names, scenes and booklets, so a later attempt continues instead of starting over. */
+  draft?: KitDraft;
+  /** Set while a run owns this order. A stale heartbeat means the run was killed and can be taken over. */
+  generation?: GenerationLock;
+}
+
+/** One run's claim on an order. */
+export interface GenerationLock {
+  token: string;
+  heartbeat_at: string;
+  /** How many runs have claimed this order, including resumes. */
+  claims: number;
+}
+
+/** Pieces of a kit already written. A resume skips anything stored here. */
+export interface KitDraft {
+  names?: { guest_id: string; character_name: string; extras?: { key: string; value: string }[] }[];
+  shared?: SharedContent;
+  characters?: CharacterContent[];
 }
 
 /** Live progress while a kit is being written, shown on the kit page. */
 export interface KitProgress {
   step: "casting" | "writing" | "checking" | "polishing" | "printing";
   started_at: string;
+  /** When the bar last actually moved. Heartbeats do not update this. */
+  reported_at?: string;
   // Filled in as names are chosen and booklets finish. Taglines are spoiler-free.
   cast?: { guest_id: string; guest_name: string; character_name: string; tagline?: string }[];
 }

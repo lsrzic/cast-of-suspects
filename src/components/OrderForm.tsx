@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { formatPartyDate } from "@/lib/dates";
 import type { Customisable, Customisation, GuestInput } from "@/lib/types";
 
 type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
@@ -464,7 +465,8 @@ export default function OrderForm({
                 <strong>Victim:</strong> {c.victim_name}
               </li>
               <li>
-                <strong>Party:</strong> {c.party_date} {c.party_time}
+                <strong>Party:</strong> {c.party_date ? formatPartyDate(c.party_date) : ""}
+                {c.party_time ? `, ${c.party_time}` : ""}
               </li>
               <li>
                 <strong>Killer:</strong> {c.killer_guest_id === "random" ? "Picked at random" : guests.find((g) => g.id === c.killer_guest_id)?.name}
