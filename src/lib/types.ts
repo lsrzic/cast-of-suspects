@@ -166,6 +166,10 @@ export interface Order {
   progress?: KitProgress;
   email_sent?: boolean; // true once the kit email was actually sent
   custom_title?: string; // the story's new title when it was moved to the customer's own setting
+  /** All-stories bundle: every order in the bundle, this one included, main order first. */
+  bundle_order_ids?: string[];
+  /** Set on the bundle's other stories: the order that was paid for. */
+  bundle_parent_id?: string;
 }
 
 /** Live progress while a kit is being written, shown on the kit page. */

@@ -14,12 +14,34 @@ export function siteUrl(): string {
   return "http://localhost:3000";
 }
 
+/**
+ * Christmas sale. Set to false to go back to the normal prices.
+ * The "normally" price shown next to the sale price must be one we have really charged,
+ * so the bundle is compared with buying the four kits one at a time, not with a made-up "was" price.
+ */
+const CHRISTMAS_SALE = true;
+
+const STORY_COUNT = 4;
+const nzd = (cents: number) => `NZ$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
+const singleCents = CHRISTMAS_SALE ? 999 : 1999;
+const bundleCents = CHRISTMAS_SALE ? 2000 : 3900;
+
 export const PRICING = {
-  standardCents: 1999,
-  largeCents: 2499,
-  standardLabel: "NZ$19.99",
-  largeLabel: "NZ$24.99",
-  standardMaxGuests: 10,
+  onSale: CHRISTMAS_SALE,
+  saleName: "Christmas sale",
+  /** One personalised kit, any story, 6 to 20 guests. */
+  singleCents,
+  singleLabel: nzd(singleCents),
+  /** The price we normally charge for one kit, shown crossed out during the sale. */
+  regularSingleLabel: "NZ$19.99",
+  /** Every story, written for the same guests. */
+  bundleCents,
+  bundleLabel: nzd(bundleCents),
+  storyCount: STORY_COUNT,
+  /** What the bundle would cost bought one kit at a time, at today's price. */
+  separateTotalLabel: nzd(singleCents * STORY_COUNT),
+  bundleSavingLabel: nzd(singleCents * STORY_COUNT - bundleCents),
 } as const;
 
 export const SITE = {

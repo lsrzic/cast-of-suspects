@@ -52,7 +52,11 @@ const OWN_SETTING_EXAMPLES = [
 const FAQ = [
   {
     q: "How much does a personalised murder mystery kit cost in New Zealand?",
-    a: `A complete personalised PDF kit costs ${PRICING.standardLabel} for 6 to 10 guests, or ${PRICING.largeLabel} for 11 to 20 guests — one payment per party, around NZ$2 per guest, with unlimited home printing.`,
+    a: `${PRICING.onSale ? `During our ${PRICING.saleName}, a` : "A"} complete personalised PDF kit costs ${PRICING.singleLabel}${PRICING.onSale ? ` (normally ${PRICING.regularSingleLabel})` : ""} for any story and any party from 6 to 20 guests. Or get all ${PRICING.storyCount} stories for ${PRICING.bundleLabel}, each written for the same guests. One payment, unlimited home printing.`,
+  },
+  {
+    q: "Can I change the kit after I've bought it?",
+    a: "Yes, every kit is fully customisable. Before you pay you choose the guests, setting, victim, killer, dress code and party details. After you pay you can still edit any character name, bio, newspaper headline or party detail right on your kit page, then rebuild your PDFs as often as you like.",
   },
   {
     q: "How many people can play?",
@@ -228,7 +232,17 @@ export default function Home() {
                 ·
               </span>
               <span>
-                6 to 20 guests · From <strong className="text-paper">{PRICING.standardLabel}</strong>
+                6 to 20 guests ·{" "}
+                {PRICING.onSale ? (
+                  <>
+                    <s className="text-paper/60">{PRICING.regularSingleLabel}</s>{" "}
+                    <strong className="text-gold-light">{PRICING.singleLabel}</strong> in our {PRICING.saleName}
+                  </>
+                ) : (
+                  <>
+                    From <strong className="text-paper">{PRICING.singleLabel}</strong>
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -444,32 +458,61 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Simple Pricing */}
-      <section id="pricing" className="parchment-band border-y border-line/80 py-20">
+      {/* Pricing */}
+      <section id="pricing" className="parchment-band scroll-mt-24 border-y border-line/80 py-20">
         <div className="mx-auto max-w-5xl px-5 text-center">
-          <p className="text-xs font-bold tracking-[0.22em] text-crimson uppercase">One payment per party · About $2 a guest</p>
-          <h2 className="mt-2 font-display text-4xl text-pounamu sm:text-5xl">Simple Kiwi pricing</h2>
+          {PRICING.onSale ? (
+            <p className="inline-block rounded-full bg-crimson px-4 py-1.5 text-xs font-bold tracking-[0.2em] text-paper uppercase">
+              🎄 {PRICING.saleName} · Prices dropped for the festive season
+            </p>
+          ) : (
+            <p className="text-xs font-bold tracking-[0.22em] text-crimson uppercase">One payment · Any party from 6 to 20 guests</p>
+          )}
+          <h2 className="mt-3 font-display text-4xl text-pounamu sm:text-5xl">
+            {PRICING.onSale ? "Christmas just got cheaper" : "Simple Kiwi pricing"}
+          </h2>
           <p className="mx-auto mt-3 max-w-xl text-muted">
-            Every kit includes personalised character booklets, invitations, round evidence cards, a local newspaper, name tags and host guide. Print as many copies as you need.
+            One flat price for any party from 6 to 20 guests. Every kit is fully customisable: your guests, your setting, your victim, your
+            killer, plus character booklets, invitations, evidence cards, a local newspaper, name tags and a host guide. Print as many copies as you need.
           </p>
-          <div className="mx-auto mt-10 grid max-w-2xl gap-6 sm:grid-cols-2">
+          <div className="mx-auto mt-10 grid max-w-3xl gap-6 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-paper p-8 text-left shadow-sm">
-              <p className="text-xs font-bold tracking-[0.18em] text-gold uppercase">Standard party</p>
-              <p className="mt-1 text-xl font-bold text-ink">6 to 10 guests</p>
-              <p className="mt-4 font-display text-5xl text-pounamu">{PRICING.standardLabel}</p>
-              <p className="mt-3 text-sm text-muted">Six main suspects plus up to four optional guests, each with their own secret and clue.</p>
+              <p className="text-xs font-bold tracking-[0.18em] text-gold uppercase">One story</p>
+              <p className="mt-1 text-xl font-bold text-ink">Pick your favourite</p>
+              <p className="mt-4 flex items-baseline gap-3">
+                <span className="font-display text-5xl text-pounamu">{PRICING.singleLabel}</span>
+                {PRICING.onSale && (
+                  <span className="text-lg text-muted">
+                    <s>{PRICING.regularSingleLabel}</s>
+                  </span>
+                )}
+              </p>
+              {PRICING.onSale && <p className="mt-1 text-sm font-bold text-crimson">Half price for Christmas</p>}
+              <p className="mt-3 text-sm text-muted">
+                One fully personalised kit for 6 to 20 guests, in the story&apos;s own setting or moved to yours.
+              </p>
               <Link href="#stories" className="btn mt-6 w-full">
                 Pick a story
               </Link>
             </div>
-            <div className="rounded-xl border border-pounamu/40 bg-pounamu-dark p-8 text-left text-paper shadow-lg">
-              <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">Big gathering</p>
-              <p className="mt-1 text-xl font-bold text-paper">11 to 20 guests</p>
-              <p className="mt-4 font-display text-5xl text-gold-light">{PRICING.largeLabel}</p>
-              <p className="mt-3 text-sm text-paper/78">Built for big family dinners, Christmas and milestone birthdays — everyone gets a personalised role.</p>
+            <div className="relative rounded-xl border border-pounamu/40 bg-pounamu-dark p-8 text-left text-paper shadow-lg">
+              <span className="absolute -top-3 right-6 rounded-full bg-crimson px-3 py-1 text-xs font-bold tracking-wider text-paper uppercase">
+                Best value
+              </span>
+              <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">The whole collection</p>
+              <p className="mt-1 text-xl font-bold text-paper">All {PRICING.storyCount} murder mysteries</p>
+              <p className="mt-4 font-display text-5xl text-gold-light">{PRICING.bundleLabel}</p>
+              <p className="mt-1 text-sm font-bold text-gold-light">
+                Save {PRICING.bundleSavingLabel} on buying all {PRICING.storyCount} separately ({PRICING.separateTotalLabel})
+              </p>
+              <p className="mt-3 text-sm text-paper/78">
+                {ENGINES.map((e) => e.title).join(", ")}: a kit for every story, all starring the same guests. Christmas, New Year and
+                every summer get-together sorted.
+              </p>
               <Link href="#stories" className="btn-gold mt-6 w-full">
-                Pick a story
+                Pick your first story
               </Link>
+              <p className="mt-2 text-center text-xs text-paper/65">Choose &ldquo;All {PRICING.storyCount}&rdquo; at checkout.</p>
             </div>
           </div>
         </div>

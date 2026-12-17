@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useLayoutEffect, useState } from "react";
 import captured from "./captured.json";
 import OrderForm from "../src/components/OrderForm";
-import { getEngine, defaultCustomisation, resolveEngine, applyCustomisation, priceForGuests } from "../src/lib/engines";
+import { getEngine, defaultCustomisation, resolveEngine, applyCustomisation, priceForOrder, ENGINES } from "../src/lib/engines";
 import { castRoles } from "../src/lib/casting";
 import type { Customisation, Engine, GuestInput } from "../src/lib/types";
 import { writeKit, roleTitle, to12h } from "./writer";
@@ -128,13 +128,13 @@ function Create({ id }: { id: string }) {
     <div className="mx-auto max-w-4xl px-5 py-12">
       <p className="text-xs font-bold tracking-widest text-gold uppercase">Personalise</p>
       <h1 className="mt-1 font-display text-4xl text-plum">{e.title}</h1>
-      <OrderForm storyId={e.id} storyTitle={e.title} min={e.players.min} max={e.players.max} customisable={e.customisable} defaults={defaultCustomisation(e)} />
+      <OrderForm storyId={e.id} storyTitle={e.title} min={e.players.min} max={e.players.max} customisable={e.customisable} defaults={defaultCustomisation(e)} otherStoryTitles={ENGINES.filter((x) => x.id !== e.id).map((x) => x.title)} />
     </div>
   );
 }
 
 function Pay({ order }: { order: Order }) {
-  const price = priceForGuests(order.guests.length) / 100;
+  const price = priceForOrder(false) / 100;
   const [busy, setBusy] = useState(false);
   return (
     <div className="mx-auto max-w-md px-5 py-14">

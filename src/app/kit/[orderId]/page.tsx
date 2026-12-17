@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
+import Link from "next/link";
+import type { Order } from "@/lib/types";
 import { getStore } from "@/lib/store";
-import { checkToken, emailEnabled } from "@/lib/email";
+import { checkToken, downloadToken, emailEnabled } from "@/lib/email";
 import { getEngine } from "@/lib/engines";
 import { hasCustomSetting, loadCustomEngine, orderTitle } from "@/lib/custom-setting";
 import { getStoryArt } from "@/lib/story-art";
@@ -108,6 +110,8 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
           ) : null}
           .
         </p>
+
+        <BundleKits order={order} />
 
         {cast.length > 0 && (
           <section className="mt-10">
@@ -222,9 +226,42 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
         </ul>
       )}
 
+      <BundleKits order={order} />
+
       <p className="mt-6 text-sm text-muted">
         This page stays available until 30 days after your party, so bookmark it.
       </p>
     </>
+  );
+}
+
+/** All-stories bundle: links to the kits for the other stories, each with its own page. */
+async function BundleKits({ order }: { order: Order }) {
+  const others = (order.bundle_order_ids ?? []).filter((id) => id !== order.id);
+  if (!others.length) return null;
+  const store = getStore();
+  const kits = (await Promise.all(others.map((id) => store.getOrder(id)))).filter((o): o is Order => !!o);
+  const statusLabel = (o: Order) =>
+    o.status === "delivered" ? "Ready" : o.status === "paid" || o.status === "generating" ? "Being written..." : o.status === "pending_payment" ? "Waiting for payment" : "Being checked";
+  return (
+    <section className="mt-10 rounded-xl border border-gold/40 bg-white/80 p-5">
+      <h2 className="font-display text-2xl text-pounamu">Your other murder mysteries</h2>
+      <p className="mt-1 text-sm text-muted">
+        You bought every story, so the same guests star in each one. Every kit has its own page where you can edit names, bios and party details.
+      </p>
+      <ul className="mt-4 divide-y divide-line">
+        {kits.map((o) => (
+          <li key={o.id} className="flex items-center justify-between gap-4 py-3">
+            <span>
+              <span className="block font-bold text-ink">{orderTitle(o)}</span>
+              <span className="text-sm text-muted">{statusLabel(o)}</span>
+            </span>
+            <Link className="btn px-4 py-2 text-sm" href={`/kit/${o.id}?t=${downloadToken(o.id)}`}>
+              Open kit
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

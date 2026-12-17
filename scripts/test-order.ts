@@ -7,7 +7,7 @@
 import { randomUUID } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
-import { getEngine, defaultCustomisation, priceForGuests } from "../src/lib/engines";
+import { getEngine, defaultCustomisation, priceForOrder } from "../src/lib/engines";
 import { getStore } from "../src/lib/store";
 import { processOrder } from "../src/lib/pipeline";
 import { writerMode } from "../src/lib/writer";
@@ -74,7 +74,7 @@ async function main() {
       custom_setting: customSetting,
     },
     guests,
-    amount_cents: priceForGuests(count),
+    amount_cents: priceForOrder(false),
     currency: "nzd",
     attempts: 0,
   };

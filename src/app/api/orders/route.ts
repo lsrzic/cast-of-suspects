@@ -1,7 +1,8 @@
 import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { OrderInputSchema } from "@/lib/order-input";
-import { getEngine, priceForGuests } from "@/lib/engines";
+import { ENGINES, getEngine, priceForOrder } from "@/lib/engines";
+import { bundleCustomisation } from "@/lib/bundle";
 import { getStore } from "@/lib/store";
 import { createCheckout, stripeEnabled } from "@/lib/payments";
 import { castRoles, CastingError } from "@/lib/casting";
@@ -64,10 +65,23 @@ export async function POST(request: Request) {
     story_id: input.story_id,
     customisation: input.customisation,
     guests: input.guests,
-    amount_cents: priceForGuests(input.guests.length),
+    amount_cents: priceForOrder(input.bundle),
     currency: "nzd",
     attempts: 0,
   };
+
+  // All-stories bundle: one order for each other story, paid for by this one.
+  const siblings: Order[] = input.bundle
+    ? ENGINES.filter((e) => e.id !== engine.id).map((e) => ({
+        ...order,
+        id: randomUUID(),
+        story_id: e.id,
+        customisation: bundleCustomisation(e, order.customisation),
+        amount_cents: 0,
+        bundle_parent_id: id,
+      }))
+    : [];
+  if (siblings.length) order.bundle_order_ids = [id, ...siblings.map((o) => o.id)];
 
   // Catch casting problems now, before the customer pays.
   try {
@@ -75,6 +89,17 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof CastingError) return Response.json({ error: e.message }, { status: 400 });
     throw e;
+  }
+  for (const sib of siblings) {
+    const sibEngine = getEngine(sib.story_id)!;
+    if (sib.guests.length < sibEngine.players.min || sib.guests.length > sibEngine.players.max)
+      return Response.json({ error: `${sibEngine.title} needs ${sibEngine.players.min} to ${sibEngine.players.max} guests, so the all-stories bundle won't work for this party.` }, { status: 400 });
+    try {
+      castRoles(resolveEngine(sibEngine, sib.customisation), sib.guests, sib.customisation, sib.id);
+    } catch (e) {
+      if (e instanceof CastingError) return Response.json({ error: `${sibEngine.title}: ${e.message}` }, { status: 400 });
+      throw e;
+    }
   }
 
   const store = getStore();
@@ -90,6 +115,10 @@ export async function POST(request: Request) {
   }
 
   await store.createOrder(order);
+  // The other stories share the guest list and photos (same photo keys) and wait for the main order's payment.
+  for (const sib of siblings) {
+    await store.createOrder({ ...sib, guests: order.guests.map((g) => ({ ...g })), bundle_order_ids: order.bundle_order_ids });
+  }
 
   if (stripeEnabled()) {
     const { url, sessionId } = await createCheckout(order);
@@ -101,6 +130,7 @@ export async function POST(request: Request) {
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_FREE_ORDERS !== "1")
     return Response.json({ error: "Payments aren't set up yet" }, { status: 503 });
   await store.updateOrder(id, { status: "paid" });
-  after(() => processOrder(id).catch(console.error));
+  for (const sib of siblings) await store.updateOrder(sib.id, { status: "paid" });
+  after(() => Promise.allSettled([id, ...siblings.map((o) => o.id)].map((x) => processOrder(x).catch(console.error))));
   return Response.json({ url: `/kit/${id}?t=${downloadToken(id)}&paid=1` });
 }

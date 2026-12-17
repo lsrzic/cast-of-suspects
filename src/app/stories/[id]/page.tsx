@@ -97,7 +97,14 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                 </a>
               </div>
               <p className="mt-4 text-sm text-paper/70">
-                {PRICING.standardLabel} for up to 10 guests · {PRICING.largeLabel} for 11 to 20 · Instant printable PDF kit
+                {PRICING.onSale && (
+                  <span className="mr-2 rounded-full bg-crimson px-2.5 py-0.5 text-xs font-bold tracking-wide text-paper uppercase">
+                    {PRICING.saleName}
+                  </span>
+                )}
+                {PRICING.onSale && <s className="mr-1.5">{PRICING.regularSingleLabel}</s>}
+                <strong className="text-paper">{PRICING.singleLabel}</strong> for 6 to 20 guests · All {PRICING.storyCount} stories for{" "}
+                {PRICING.bundleLabel} · Fully customisable, instant printable PDF kit
               </p>
               <p className="mt-3 max-w-xl text-sm text-paper/80">
                 <span className="font-bold text-gold-light">Want it somewhere else?</span>{" "}

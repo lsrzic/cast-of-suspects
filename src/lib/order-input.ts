@@ -43,6 +43,8 @@ export const OrderInputSchema = z.object({
     extra_family_details: text(500),
     custom_setting: text(400).optional().default(""),
   }).refine((c) => c.dress_code || c.custom_setting, { message: "Please fill in the dress code", path: ["dress_code"] }),
+  /** All-stories bundle: a kit for every story, written for the same guests. */
+  bundle: z.boolean().optional().default(false),
   accepted_terms: z.literal(true, { error: "Please accept the terms" }),
 });
 

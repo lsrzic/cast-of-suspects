@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Customisable, Customisation, GuestInput } from "@/lib/types";
+import { PRICING } from "@/lib/site";
 
 type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
 
@@ -93,6 +94,7 @@ export default function OrderForm({
   max,
   customisable,
   defaults,
+  otherStoryTitles,
 }: {
   storyId: string;
   storyTitle: string;
@@ -100,6 +102,8 @@ export default function OrderForm({
   max: number;
   customisable: Customisable[];
   defaults: Customisation;
+  /** The other stories, for the all-stories bundle. */
+  otherStoryTitles: string[];
 }) {
   const draftKey = `cos-draft-${storyId}`;
   const [step, setStep] = useState(0);
@@ -111,6 +115,8 @@ export default function OrderForm({
   const [busy, setBusy] = useState(false);
   // "Your own setting": the same tested plot, moved somewhere the customer describes.
   const [ownSetting, setOwnSetting] = useState(false);
+  // All-stories bundle: a kit for every story, written for the same guests.
+  const [bundle, setBundle] = useState(false);
   // Which guests show their optional extras. Guest 1 starts open so people see the examples.
   const [openExtras, setOpenExtras] = useState<Set<string>>(() => new Set(["g1"]));
   const toggleExtras = (id: string) =>
@@ -152,7 +158,7 @@ export default function OrderForm({
     localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email, ownSetting }));
   }, [guests, c, email, ownSetting, draftKey, touched]);
 
-  const price = guests.length <= 10 ? "19.99" : "24.99";
+  const price = bundle ? PRICING.bundleLabel : PRICING.singleLabel;
   const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
 
   /** Switches between the story's own setting and the customer's. Clears story-specific names they haven't changed. */
@@ -245,6 +251,7 @@ export default function OrderForm({
         story_id: storyId,
         email,
         accepted_terms: true,
+        bundle,
         customisation: { ...c, custom_setting: ownSetting ? (c.custom_setting ?? "").trim() : "" },
         guests: guests.map((g) => ({ ...stripPhoto(g), partner_guest_id: g.partner_guest_id ?? "" })),
       };
@@ -628,9 +635,55 @@ export default function OrderForm({
 
       {step === 3 && (
         <section>
+          <fieldset className="mb-6">
+            <legend className="label">
+              Which kits would you like?
+              {PRICING.onSale && (
+                <span className="ml-2 rounded-full bg-crimson px-2.5 py-0.5 text-xs font-bold tracking-wide text-paper uppercase">
+                  {PRICING.saleName}
+                </span>
+              )}
+            </legend>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition ${!bundle ? "border-pounamu ring-2 ring-pounamu/30" : "border-line"}`}
+              >
+                <input type="radio" name="kit-choice" className="mt-1" checked={!bundle} onChange={() => setBundle(false)} />
+                <span>
+                  <span className="block font-bold text-ink">Just {storyTitle}</span>
+                  <span className="mt-1 block text-lg font-bold text-pounamu">
+                    {PRICING.singleLabel}
+                    {PRICING.onSale && (
+                      <span className="ml-2 text-sm font-normal text-muted line-through">{PRICING.regularSingleLabel}</span>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-sm text-muted">One personalised kit for your {guests.length} guests.</span>
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition ${bundle ? "border-pounamu ring-2 ring-pounamu/30" : "border-line"}`}
+              >
+                <input type="radio" name="kit-choice" className="mt-1" checked={bundle} onChange={() => setBundle(true)} />
+                <span>
+                  <span className="block font-bold text-ink">
+                    All {PRICING.storyCount} murder mysteries <span className="text-crimson">· Best value</span>
+                  </span>
+                  <span className="mt-1 block text-lg font-bold text-pounamu">
+                    {PRICING.bundleLabel}
+                    <span className="ml-2 text-sm font-normal text-muted">
+                      save {PRICING.bundleSavingLabel} vs {PRICING.separateTotalLabel} separately
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-sm text-muted">
+                    This kit plus {otherStoryTitles.join(", ")}, all starring the same guests. Enough game nights to last the summer.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <div className="rounded-lg border border-line bg-white p-6">
             <p className="font-display text-2xl text-plum">
-              {guests.length} guests · NZ${price}
+              {guests.length} guests · {price}
             </p>
             <ul className="mt-4 space-y-1 text-sm">
               <li>
@@ -653,12 +706,17 @@ export default function OrderForm({
               <li>
                 <strong>Guests:</strong> {guests.map((g) => g.name).join(", ")}
               </li>
+              {bundle && (
+                <li>
+                  <strong>Also included:</strong> {otherStoryTitles.join(", ")} (each in its own setting, with the same guests and party details)
+                </li>
+              )}
               <li>
                 <strong>Kit sent to:</strong> {email}
               </li>
             </ul>
             <p className="mt-4 text-sm text-muted">
-              Your printable PDF kit will be ready to download about 3 minutes after you pay. Want to tweak a character name, description, or party detail afterwards? You can edit everything right on your kit page after purchase and rebuild your PDFs anytime.
+              {bundle ? "Your printable PDF kits" : "Your printable PDF kit"} will be ready to download a few minutes after you pay. Every kit is fully customisable: change any character name, bio or party detail right on your kit page and rebuild your PDFs anytime.
             </p>
             <label className="mt-4 flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
@@ -698,7 +756,7 @@ export default function OrderForm({
           </button>
         ) : (
           <button type="button" className="btn" onClick={submit} disabled={busy}>
-            {busy ? "Sending you to payment..." : `Pay NZ$${price}`}
+            {busy ? "Sending you to payment..." : `Pay ${price}`}
           </button>
         )}
       </div>
