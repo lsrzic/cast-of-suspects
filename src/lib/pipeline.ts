@@ -8,6 +8,10 @@ import { sendKitEmail, sendAdminAlert, emailEnabled } from "./email";
 import type { CharacterContent, Engine, GuestInput, Kit, KitProgress, Order, ReviewResult, SharedContent } from "./types";
 
 const MAX_ATTEMPTS = 3;
+/** First draft plus up to two rewrites of only the parts the checks flagged. */
+const WRITE_ROUNDS = 3;
+/** Words a writer leaves behind when it didn't finish a passage. */
+const UNFINISHED_TEXT = /\bplaceholder\b|\bTODO\b|\bTBD\b|lorem ipsum|\[insert\b/i;
 
 /** Runs a paid order from casting to delivered email. Safe to call more than once. */
 export async function processOrder(orderId: string): Promise<Order> {
@@ -139,7 +143,7 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
   }));
   report({ step: "writing", cast: [...cast] });
 
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < WRITE_ROUNDS; round++) {
     const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
     const needShared: boolean = shared === null || feedback.has("shared");
     const [sharedRes, written]: [{ shared: SharedContent } | null, CharacterContent[]] = await Promise.all([
@@ -164,8 +168,8 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
     const problems = [...deterministicChecks(engine, order.guests, shared, characters, casting.assignments)];
     let review: ReviewResult = { pass: true, problems: [] };
     if (!problems.length) review = await reviewKit(engine, order.guests, shared, characters);
-    if (!problems.length && (review.pass || round === 1)) {
-      // After the rewrite, notes from the AI checker alone don't hold the kit back:
+    if (!problems.length && (review.pass || round === WRITE_ROUNDS - 1)) {
+      // After the last rewrite, notes from the AI checker alone don't hold the kit back:
       // the structural checks passed, so the customer gets it and a person reviews the notes.
       const review_notes = review.pass ? undefined : review.problems.map((p) => `${p.where}: ${p.problem}`).join(" | ").slice(0, 1500);
       return { order_id: order.id, engine_id: engine.id, casting, shared, characters, review_notes };
@@ -174,7 +178,7 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}):
     feedback = groupProblems(problems, order.guests);
     report({ step: "polishing" });
   }
-  throw new NeedsReview(`Kit failed checks twice: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
+  throw new NeedsReview(`Kit failed checks ${WRITE_ROUNDS} times: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
 }
 
 function nameFor(names: { guest_id: string; character_name: string }[], g: GuestInput) {
@@ -233,6 +237,12 @@ export function deterministicChecks(
   }
   const sharedText = JSON.stringify(shared);
   if (hasUnfilledPlaceholder(sharedText)) problems.push({ where: "shared", problem: "Shared text has an unfilled {placeholder}." });
+  if (UNFINISHED_TEXT.test(sharedText))
+    problems.push({ where: "shared", problem: "Shared text has an unfinished placeholder passage. Write the real text." });
+  for (const ch of characters) {
+    if (UNFINISHED_TEXT.test(JSON.stringify(ch)))
+      problems.push({ where: ch.guest_id, problem: "Booklet has an unfinished placeholder passage. Write the real text." });
+  }
   return problems;
 }
 
