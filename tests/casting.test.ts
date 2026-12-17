@@ -123,11 +123,11 @@ test("couples stay out of the secret romance unless allowed", () => {
   }
 });
 
-test("prices: NZ$19.99 up to 10 guests, NZ$24.99 for 11 to 16", () => {
+test("prices: NZ$19.99 up to 10 guests, NZ$24.99 for 11 to 20", () => {
   assert.equal(priceForGuests(6), 1999);
   assert.equal(priceForGuests(10), 1999);
   assert.equal(priceForGuests(11), 2499);
-  assert.equal(priceForGuests(16), 2499);
+  assert.equal(priceForGuests(20), 2499);
 });
 
 test("personalisation: custom character names and descriptions apply before and after purchase", () => {

@@ -97,7 +97,7 @@ export default async function StoryPage(props: PageProps<"/stories/[id]">) {
                 </a>
               </div>
               <p className="mt-4 text-sm text-paper/70">
-                {PRICING.standardLabel} for up to 10 guests · {PRICING.largeLabel} for 11 to 16 · Instant printable PDF kit
+                {PRICING.standardLabel} for up to 10 guests · {PRICING.largeLabel} for 11 to 20 · Instant printable PDF kit
               </p>
               <p className="mt-3 max-w-xl text-sm text-paper/80">
                 <span className="font-bold text-gold-light">Want it somewhere else?</span>{" "}

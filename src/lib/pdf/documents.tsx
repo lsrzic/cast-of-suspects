@@ -174,6 +174,8 @@ export function HostGuide({ v }: { v: KitView }) {
   const castRows = v.characters
     .map((ch) => ({ ch, g: guestOf(v, ch.guest_id) }))
     .sort((a, b) => Number(!!e.optional_roles.find((o) => o.id === a.ch.role_id)) - Number(!!e.optional_roles.find((o) => o.id === b.ch.role_id)));
+  // Big parties (up to 20) get tighter rows so "Who's who" still fits on one page.
+  const dense = castRows.length > 10;
   const hours = `${e.duration_minutes[0] / 60}–${e.duration_minutes[1] / 60} hours`.replace("2.5", "2½").replace("1.5", "1½");
   const doc = "Host guide";
 
@@ -236,12 +238,12 @@ export function HostGuide({ v }: { v: KitView }) {
           <View
             key={ch.guest_id}
             wrap={false}
-            style={{ flexDirection: "row", alignItems: "center", paddingVertical: 7, borderBottomWidth: i < castRows.length - 1 ? 0.5 : 0, borderBottomColor: C.ruleSoft }}
+            style={{ flexDirection: "row", alignItems: "center", paddingVertical: dense ? 2 : 7, borderBottomWidth: i < castRows.length - 1 ? 0.5 : 0, borderBottomColor: C.ruleSoft }}
           >
-            <Photo v={v} guestId={g.id} size={38} />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={{ fontFamily: "Display", fontSize: 13, color: C.green, lineHeight: 1.2 }}>{ch.character_name}</Text>
-              <Text style={s.small}>Played by {g.name}</Text>
+            <Photo v={v} guestId={g.id} size={dense ? 23 : 38} />
+            <View style={{ flex: 1, marginLeft: dense ? 10 : 12 }}>
+              <Text style={{ fontFamily: "Display", fontSize: dense ? 11 : 13, color: C.green, lineHeight: dense ? 1.1 : 1.2 }}>{ch.character_name}</Text>
+              <Text style={dense ? [s.small, { fontSize: 8, lineHeight: 1.15 }] : s.small}>Played by {g.name}</Text>
             </View>
             <Text style={[s.label, { width: 150, textAlign: "right" }]}>{plainRole(v, ch.role_id)}</Text>
           </View>

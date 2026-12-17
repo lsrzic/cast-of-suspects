@@ -21,7 +21,7 @@ export const GuestSchema = z.object({
 export const OrderInputSchema = z.object({
   story_id: z.string(),
   email: z.email("Please enter a valid email"),
-  guests: z.array(GuestSchema).min(6).max(16),
+  guests: z.array(GuestSchema).min(6).max(20),
   customisation: z.object({
     venue_name: text(60).min(1),
     area_name: text(60).min(1),

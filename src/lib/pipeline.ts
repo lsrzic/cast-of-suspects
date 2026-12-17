@@ -100,8 +100,8 @@ function progressReporter(orderId: string) {
   return { report, flush: () => chain };
 }
 
-// Every booklet is written at the same time; a kit has at most 16 guests.
-const CONCURRENCY = 16;
+// Every booklet is written at the same time; a kit has at most 20 guests.
+const CONCURRENCY = 20;
 async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let i = 0;
