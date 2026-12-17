@@ -136,8 +136,8 @@ function SampleBooklet() {
       </div>
 
       {/* Front center: Aunty Sue character booklet with portrait */}
-      <div className="relative z-10 mx-auto max-w-sm rotate-1 rounded-lg border border-line bg-paper p-4 text-ink sm:p-6 shadow-[0_28px_60px_-15px_rgba(0,0,0,0.65)] transition duration-500 group-hover:rotate-0">
-        <div className="flex items-start justify-between gap-2 border-b sm:gap-4 border-line pb-4">
+      <div className="relative z-10 mx-auto max-w-sm rotate-1 rounded-lg border border-line bg-paper p-4 text-ink shadow-[0_28px_60px_-15px_rgba(0,0,0,0.65)] transition duration-500 group-hover:rotate-0 sm:p-6">
+        <div className="flex items-start justify-between gap-2 border-b border-line pb-4 sm:gap-4">
           <div>
             <p className="text-[11px] font-bold tracking-[0.14em] text-crimson uppercase">Character booklet</p>
             <p className="mt-1.5 font-display text-xl leading-tight text-pounamu sm:text-3xl">
@@ -147,12 +147,12 @@ function SampleBooklet() {
               Prize rose grower. Grammar police. Suspect.
             </p>
           </div>
-          <div className="relative size-14 shrink-0 sm:size-20 -rotate-2 overflow-hidden rounded border-2 border-white bg-paper-deep shadow-md ring-1 ring-line">
+          <div className="relative size-14 shrink-0 -rotate-2 overflow-hidden rounded border-2 border-white bg-paper-deep shadow-md ring-1 ring-line sm:size-20">
             <Image
               src="/images/portrait-aunty-sue.jpg"
               alt="Portrait of Aunty Sue smiling in her rose garden with gardening secateurs"
               fill
-              sizes="80px"
+              sizes="(min-width: 640px) 80px, 56px"
               className="object-cover"
             />
           </div>
@@ -175,7 +175,7 @@ export default function Home() {
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-pounamu-deeper text-paper">
-        <div className="relative h-[min(76vw,26rem)] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[69%]">
+        <div className="relative aspect-4/3 sm:aspect-video lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[69%]">
           <Image
             src="/images/bach-mystery.webp"
             alt="Three dinner guests share a laugh as they open a sealed clue at a seaside bach."
@@ -187,33 +187,36 @@ export default function Home() {
           <div className="absolute inset-0 bg-linear-to-t from-pounamu-deeper to-transparent to-36% lg:bg-linear-to-r lg:via-pounamu-deeper/85 lg:via-24% lg:to-46%" />
         </div>
 
-        <div className="relative mx-auto -mt-6 max-w-6xl px-5 pb-10 sm:pb-14 lg:mt-0 lg:py-20">
+        <div className="relative mx-auto -mt-6 max-w-6xl px-5 pb-10 sm:pb-14 lg:mt-0 lg:min-h-[34vw] lg:content-center lg:py-20">
           <div className="mx-auto max-w-xl lg:mx-0 lg:w-1/2">
             <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-gold-light uppercase">
               <SilverFernAccent className="h-4 w-4" />
-              <span><span className="hidden sm:inline">Aotearoa New Zealand · </span>Murder mystery party kits</span>
+              <span>
+                <span className="hidden sm:inline">Aotearoa New Zealand · </span>
+                Murder mystery party kits
+              </span>
             </p>
             <h1 className="mt-3 font-display text-[clamp(1.75rem,9.7vw,3.75rem)] leading-[1.06] tracking-[-0.015em] lg:text-[min(4.8vw,3.75rem)]">
               Starring your family. <span className="block">Written in minutes.</span>
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-paper/90 sm:mt-6 sm:text-lg lg:text-xl">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-pretty text-paper/90 sm:mt-6 sm:text-lg lg:text-xl">
               A Kiwi murder mystery written around your real guests — their names, faces, jobs and the in-jokes only your crowd understands. Pick a story, tell us about everyone, and print your kit tonight.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
-              <Link href="#stories" className="btn-gold max-sm:px-4">
+              <Link href="#stories" className="btn-gold max-sm:px-4!">
                 Choose a story
               </Link>
-              <Link href="#how" className="btn-ghost-light max-sm:px-4">
+              <Link href="#how" className="btn-ghost-light max-sm:px-4!">
                 How it works
               </Link>
             </div>
             <p className="mt-5 max-w-xl text-sm text-paper/80">
               <span className="font-bold text-gold-light">New:</span> set it anywhere you like.{" "}
-              <Link href="#your-own-setting" className="font-bold text-paper underline decoration-gold-light/60 underline-offset-4 transition hover:text-gold-light">
+              <Link href="#your-own-setting" className="font-bold text-paper underline decoration-gold-light/60 underline-offset-4 transition hover:text-gold-light max-sm:block">
                 Move any story to your own setting →
               </Link>
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-7 text-sm text-paper/80">
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-paper/80 sm:mt-7">
               <a
                 href="/sample/sample-kit.pdf"
                 target="_blank"
