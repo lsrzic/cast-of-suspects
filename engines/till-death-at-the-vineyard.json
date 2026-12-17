@@ -7,7 +7,7 @@
   "blurb": "The whole family has gathered at the vineyard to celebrate the release of this year's wine. At the big toast, the matriarch raises her famous decanter, drinks, and collapses. Somebody poisoned it in the barrel room, and everyone has a reason to be glad. Ideal for milestone birthdays, anniversaries and long dinner parties.",
   "players": {
     "min": 6,
-    "max": 16
+    "max": 20
   },
   "age_rating": "16+",
   "duration_minutes": [
@@ -374,6 +374,34 @@
       "secret": "Is only here for the cheese.",
       "witness": "Heard {victim.short} say this afternoon, 'Tonight, everyone will know.'",
       "repeats_evidence": "3C"
+    },
+    {
+      "id": "sommelier",
+      "title": "The Sommelier",
+      "secret": "Can't tell red from white with a blindfold on.",
+      "witness": "Tested every bottle after the toast: only {victim.short}'s own decanter was poisoned.",
+      "repeats_evidence": "1A"
+    },
+    {
+      "id": "security",
+      "title": "The Security Guard",
+      "secret": "Slept through most of last night's shift.",
+      "witness": "The barrel room keypad shows a staff code going in at 9:22 and the door opening from inside at 9:26.",
+      "repeats_evidence": "2B"
+    },
+    {
+      "id": "picker",
+      "title": "The Grape Picker",
+      "secret": "Eats more grapes than they pick.",
+      "witness": "Saw grapes from the best block being weighed for the Rival's winery, with dockets initialled by the Vineyard Manager.",
+      "repeats_evidence": "3B"
+    },
+    {
+      "id": "cloakroom",
+      "title": "The Cloakroom Attendant",
+      "secret": "Has been trying on everyone's coats.",
+      "witness": "Noticed a small glass vial in the pocket of the work jacket hanging by the barrel room door.",
+      "repeats_evidence": "3D"
     }
   ],
   "evidence": [

@@ -91,7 +91,7 @@ async function main() {
           </View>
         ))}
         <View style={[s.panel, { marginTop: 14, paddingVertical: 14 }]}>
-          <Kicker parts={["6–16 guests + 1 host", "Ages 16+", "2–2½ hours"]} style={{ marginBottom: 5 }} />
+          <Kicker parts={["6–20 guests + 1 host", "Ages 16+", "2–2½ hours"]} style={{ marginBottom: 5 }} />
           <Text style={{ marginBottom: 10 }}>
             The full kit adds a role for every guest, a host guide, three rounds of evidence, two votes, name tags, accusation slips and a
             sealed solution.

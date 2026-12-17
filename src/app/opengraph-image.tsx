@@ -33,7 +33,7 @@ export default async function Image() {
           Personalised whodunnits written around your real guests, their photos and your family in-jokes.
         </div>
         <div style={{ fontSize: 28, marginTop: 42, color: "#e5be67" }}>
-          From NZ$19.99 · Print tonight · 6 to 16 guests
+          From NZ$19.99 · Print tonight · 6 to 20 guests
         </div>
       </div>
     ),

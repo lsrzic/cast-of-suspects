@@ -4,7 +4,7 @@
   "title": "Death at Pūkeko Bay",
   "players": {
     "min": 6,
-    "max": 16
+    "max": 20
   },
   "age_rating": "16+",
   "duration_minutes": [
@@ -381,6 +381,34 @@
       "secret": "Secretly hates kale.",
       "witness": "Saw The Old Mate come in the back door at 8:44 pm, soaked, with no torch.",
       "repeats_evidence": "2D"
+    },
+    {
+      "id": "mechanic",
+      "title": "The Mechanic",
+      "secret": "Fixed the Business Partner's ute with duct tape and a prayer.",
+      "witness": "Heard the Business Partner banging about and swearing in the garage right up until the lights came back on.",
+      "repeats_evidence": "2F"
+    },
+    {
+      "id": "birdwatcher",
+      "title": "The Birdwatcher",
+      "secret": "Has never actually seen a pūkeko.",
+      "witness": "Watched the Ex and the Neighbour out on the Neighbour's deck all through the blackout.",
+      "repeats_evidence": "3B"
+    },
+    {
+      "id": "bank_teller",
+      "title": "The Bank Teller",
+      "secret": "Prints their party invites on the office printer.",
+      "witness": "Knows {victim.short} was sent a bank letter about a loan guarantee {victim.he} never signed.",
+      "repeats_evidence": "3A"
+    },
+    {
+      "id": "fishing_club",
+      "title": "The Fishing Club Secretary",
+      "secret": "Made up the club-record snapper.",
+      "witness": "{victim.short}'s 'Fishing buddy' isn't the Business Partner. The Partner is saved under a different number, as the charter.",
+      "repeats_evidence": "2C"
     }
   ],
   "evidence": [

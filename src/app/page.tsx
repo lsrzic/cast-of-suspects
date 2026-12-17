@@ -38,7 +38,7 @@ const FEATURES = [
   { num: "II", title: "Their faces on everything", text: "Guest photos go on invitations, name tags, character booklets and the front page of the local newspaper." },
   { num: "III", title: "Vote on what happens next", text: "Twice a night the group votes on where to search. Each choice opens a different envelope, and the mystery always stays solvable." },
   { num: "IV", title: "Properly Aotearoa", text: "Set in familiar Kiwi places — baches, backyard pavlovas, vineyards and mountain lodges — or moved to your own setting, from the family bach to the local rugby club." },
-  { num: "V", title: "Fair and solvable", text: "Each story is built on a fixed clue trail that we check for every guest count from 6 to 16. Sharp guests can genuinely work it out." },
+  { num: "V", title: "Fair and solvable", text: "Each story is built on a fixed clue trail that we check for every guest count from 6 to 20. Sharp guests can genuinely work it out." },
   { num: "VI", title: "Instant and printable", text: "A ready-to-print A4 PDF kit arrives in your inbox within minutes of ordering. Print at home, in colour or black and white." },
 ];
 
@@ -52,11 +52,11 @@ const OWN_SETTING_EXAMPLES = [
 const FAQ = [
   {
     q: "How much does a personalised murder mystery kit cost in New Zealand?",
-    a: `A complete personalised PDF kit costs ${PRICING.standardLabel} for 6 to 10 guests, or ${PRICING.largeLabel} for 11 to 16 guests — one payment per party, around NZ$2 per guest, with unlimited home printing.`,
+    a: `A complete personalised PDF kit costs ${PRICING.standardLabel} for 6 to 10 guests, or ${PRICING.largeLabel} for 11 to 20 guests — one payment per party, around NZ$2 per guest, with unlimited home printing.`,
   },
   {
     q: "How many people can play?",
-    a: "Each story works for 6 to 16 guests, plus one host who runs the evening as the detective or narrator. With 6 guests everyone is a main suspect; extra guests get fun smaller roles with their own secrets and clues.",
+    a: "Each story works for 6 to 20 guests, plus one host who runs the evening as the detective or narrator. With 6 guests everyone is a main suspect; extra guests get fun smaller roles with their own secrets and clues.",
   },
   {
     q: "How long does a game take?",
@@ -180,7 +180,7 @@ export default function Home() {
                 ·
               </span>
               <span>
-                6 to 16 guests · From <strong className="text-paper">{PRICING.standardLabel}</strong>
+                6 to 20 guests · From <strong className="text-paper">{PRICING.standardLabel}</strong>
               </span>
             </div>
           </div>
@@ -256,7 +256,7 @@ export default function Home() {
           </p>
           <h2 className="mt-3 font-display text-4xl tracking-[-0.01em] text-pounamu sm:text-5xl">Choose your story</h2>
           <p className="mt-3 text-lg text-muted">
-            Four original whodunnits set in places a Kiwi crowd recognises straight away — from a stormy coastal bach to backyard Christmas cricket. Every story adapts cleanly to 6 to 16 guests.
+            Four original whodunnits set in places a Kiwi crowd recognises straight away — from a stormy coastal bach to backyard Christmas cricket. Every story adapts cleanly to 6 to 20 guests.
           </p>
         </div>
 
@@ -468,7 +468,7 @@ export default function Home() {
             </div>
             <div className="rounded-xl border border-pounamu/40 bg-pounamu-dark p-8 text-left text-paper shadow-lg">
               <p className="text-xs font-bold tracking-[0.18em] text-gold-light uppercase">Big gathering</p>
-              <p className="mt-1 text-xl font-bold text-paper">11 to 16 guests</p>
+              <p className="mt-1 text-xl font-bold text-paper">11 to 20 guests</p>
               <p className="mt-4 font-display text-5xl text-gold-light">{PRICING.largeLabel}</p>
               <p className="mt-3 text-sm text-paper/78">Built for big family dinners, Christmas and milestone birthdays — everyone gets a personalised role.</p>
               <Link href="#stories" className="btn-gold mt-6 w-full">

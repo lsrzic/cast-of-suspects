@@ -66,7 +66,7 @@ export function homeGraphJsonLd(
       {
         "@type": "HowTo",
         name: "How to host a personalised Whodunnit? murder mystery dinner party",
-        description: "Pick a Kiwi murder mystery story, enter details about your 6 to 16 guests, and print your custom PDF kit in minutes.",
+        description: "Pick a Kiwi murder mystery story, enter details about your 6 to 20 guests, and print your custom PDF kit in minutes.",
         totalTime: "PT15M",
         step: steps.map((s, idx) => ({
           "@type": "HowToStep",
@@ -150,7 +150,7 @@ export function storyGraphJsonLd(engine: Engine, art: StoryArt) {
             },
             {
               "@type": "Offer",
-              name: "Big gathering (11 to 16 guests)",
+              name: "Big gathering (11 to 20 guests)",
               price: "24.99",
               priceCurrency: "NZD",
               availability: "https://schema.org/InStock",

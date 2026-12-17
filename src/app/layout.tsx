@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     "murder mystery party game New Zealand",
     "personalised murder mystery kit NZ",
     "Kiwi murder mystery dinner party",
-    "printable murder mystery game for 6 to 16 players",
+    "printable murder mystery game for 6 to 20 players",
     "Christmas murder mystery NZ",
     "bach weekend party game",
   ],
