@@ -61,6 +61,7 @@ export default async function CreatePage(props: PageProps<"/stories/[id]/create"
           max={e.players.max}
           customisable={e.customisable}
           defaults={defaultCustomisation(e)}
+          otherStoryTitles={ENGINES.filter((x) => x.id !== e.id).map((x) => x.title)}
         />
       </div>
     </>

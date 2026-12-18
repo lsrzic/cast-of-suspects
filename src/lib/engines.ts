@@ -1,4 +1,5 @@
 import type { CharacterContent, Customisation, Engine } from "./types";
+import { PRICING } from "./site";
 import pukeko from "../../engines/death-at-pukeko-bay.json";
 import vineyard from "../../engines/till-death-at-the-vineyard.json";
 import skiLodge from "../../engines/snowed-in-at-the-lodge.json";
@@ -82,7 +83,7 @@ export function hasUnfilledPlaceholder(text: string): boolean {
   return /\{\w+\.\w+\}/.test(text);
 }
 
-export function priceForGuests(n: number): number {
-  // NZ$ cents: NZ$19.99 for 6–10 guests, NZ$24.99 for 11–20 guests. "Your own setting" is included.
-  return n <= 10 ? 1999 : 2499;
+/** NZ$ cents for an order: one story, or every story for the same guests. Any guest count from 6 to 20, "Your own setting" included. */
+export function priceForOrder(bundle: boolean): number {
+  return bundle ? PRICING.bundleCents : PRICING.singleCents;
 }

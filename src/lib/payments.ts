@@ -31,10 +31,15 @@ export async function createCheckout(order: Order): Promise<{ url: string; sessi
         price_data: {
           currency: "nzd",
           unit_amount: order.amount_cents,
-          product_data: {
-            name: `${engine.title}${order.customisation.custom_setting ? " (your own setting)" : ""}: personalised kit for ${order.guests.length} guests`,
-            description: "Printable PDF kit, ready to download in minutes.",
-          },
+          product_data: order.bundle_order_ids
+            ? {
+                name: `All ${order.bundle_order_ids.length} murder mysteries: personalised kits for ${order.guests.length} guests`,
+                description: `A printable PDF kit for every story, starting with ${engine.title}${order.customisation.custom_setting ? " (your own setting)" : ""}. Ready to download in minutes.`,
+              }
+            : {
+                name: `${engine.title}${order.customisation.custom_setting ? " (your own setting)" : ""}: personalised kit for ${order.guests.length} guests`,
+                description: "Printable PDF kit, ready to download in minutes.",
+              },
         },
       },
     ],
