@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (!order) return new Response("Not found", { status: 404 });
 
   if (action === "retry") {
-    await store.updateOrder(id, { status: "paid", attempts: 0, error: undefined });
+    await store.updateOrder(id, { status: "paid", attempts: 0, error: undefined, generation: undefined });
     after(() => processOrder(id).catch(console.error));
   } else if (action === "resend") {
     await sendKitEmail(order);

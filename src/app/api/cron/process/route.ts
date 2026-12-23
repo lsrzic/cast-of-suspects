@@ -37,6 +37,7 @@ export async function GET(request: Request) {
   const log: string[] = [];
 
   // 1. Unfinished kits: paid but not started, or stuck generating for 15+ minutes.
+  //    The kit page resumes a stalled run within a couple of minutes; this daily job is the backup.
   const pending = await store.listOrders(["paid", "generating"]);
   for (const o of pending) {
     const stale = Date.now() - new Date(o.updated_at).getTime() > 15 * 60 * 1000;
@@ -70,6 +71,9 @@ export async function GET(request: Request) {
         kit_files: [],
         guests: o.guests.map((g) => ({ ...g, name: "deleted", job: "", hobby: "", habit: "", in_joke: "", photo_key: undefined })),
         customisation: { ...o.customisation, party_address: "", extra_family_details: "", invite_message: "" },
+        draft: undefined,
+        progress: undefined,
+        generation: undefined,
       });
       log.push(`${o.id}: personal data deleted`);
     }

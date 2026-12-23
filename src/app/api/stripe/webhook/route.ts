@@ -27,17 +27,23 @@ export async function POST(request: Request) {
     if (orderId && (session.payment_status === "paid" || session.payment_status === "no_payment_required")) {
       const order = await store.getOrder(orderId);
       if (order && order.status === "pending_payment") {
-        await store.updateOrder(orderId, { status: "paid", amount_cents: session.amount_total ?? order.amount_cents });
-        // All-stories bundle: the other stories were paid for by this order.
-        const ids = [orderId];
-        for (const sibId of (order.bundle_order_ids ?? []).filter((x) => x !== orderId)) {
-          const sib = await store.getOrder(sibId);
-          if (sib?.status === "pending_payment" && sib.bundle_parent_id === orderId) {
-            await store.updateOrder(sibId, { status: "paid" });
-            ids.push(sibId);
+        // Only the webhook that wins this update starts generation, so a Stripe retry cannot start a second run.
+        const paid = await store.compareAndSwap(orderId, order.updated_at, {
+          status: "paid",
+          amount_cents: session.amount_total ?? order.amount_cents,
+        });
+        if (paid) {
+          // All-stories bundle: the other stories were paid for by this order.
+          const ids = [orderId];
+          for (const sibId of (order.bundle_order_ids ?? []).filter((x) => x !== orderId)) {
+            const sib = await store.getOrder(sibId);
+            if (sib?.status === "pending_payment" && sib.bundle_parent_id === orderId) {
+              await store.updateOrder(sibId, { status: "paid" });
+              ids.push(sibId);
+            }
           }
+          after(() => Promise.allSettled(ids.map((x) => processOrder(x).catch(console.error))));
         }
-        after(() => Promise.allSettled(ids.map((x) => processOrder(x).catch(console.error))));
       }
     }
   }

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { promises as fs } from "fs";
 import path from "path";
+import { applyOrderPatch } from "./generation";
 import type { Order, OrderStatus } from "./types";
 
 /**
@@ -10,6 +11,12 @@ import type { Order, OrderStatus } from "./types";
 export interface Store {
   createOrder(o: Order): Promise<void>;
   getOrder(id: string): Promise<Order | null>;
+  /**
+   * Writes `patch` only if the order's version still equals `expectedUpdatedAt`.
+   * Returns null when another writer got there first. Progress and draft patches
+   * are merged so a late write cannot move the bar backwards or drop a finished booklet.
+   */
+  compareAndSwap(id: string, expectedUpdatedAt: string, patch: Partial<Order>): Promise<Order | null>;
   updateOrder(id: string, patch: Partial<Order>): Promise<Order>;
   listOrders(statuses: OrderStatus[]): Promise<Order[]>;
   putFile(bucket: Bucket, key: string, data: Buffer | Uint8Array, contentType: string): Promise<void>;
@@ -25,21 +32,42 @@ class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async createOrder(o: Order) {
-    const { error } = await this.db.from("orders").insert({ id: o.id, status: o.status, data: o });
+    const { error } = await this.db.from("orders").insert({ id: o.id, status: o.status, data: o, updated_at: o.updated_at });
     if (error) throw new Error(`createOrder: ${error.message}`);
   }
   async getOrder(id: string) {
-    const { data, error } = await this.db.from("orders").select("data").eq("id", id).maybeSingle();
+    const { data, error } = await this.db.from("orders").select("data, updated_at").eq("id", id).maybeSingle();
     if (error) throw new Error(`getOrder: ${error.message}`);
-    return (data?.data as Order) ?? null;
+    if (!data?.data) return null;
+    return withRowVersion(data.data as Order, data.updated_at);
+  }
+  async compareAndSwap(id: string, expectedUpdatedAt: string, patch: Partial<Order>) {
+    const cur = await this.getOrder(id);
+    if (!cur || cur.updated_at !== expectedUpdatedAt) return null;
+    const next = applyOrderPatch(cur, patch);
+    // The version check is the orders.updated_at column, echoed back exactly as read.
+    // Two overlapping runs cannot both match the same version.
+    const { data, error } = await this.db
+      .from("orders")
+      .update({ status: next.status, data: next, updated_at: next.updated_at })
+      .eq("id", id)
+      .eq("updated_at", expectedUpdatedAt)
+      .select("data, updated_at");
+    if (error) throw new Error(`compareAndSwap: ${error.message}`);
+    const row = data?.[0];
+    if (row?.data) return withRowVersion(row.data as Order, row.updated_at);
+    const after = await this.getOrder(id);
+    if (after && patch.generation?.token && after.generation?.token === patch.generation.token) return after;
+    return null;
   }
   async updateOrder(id: string, patch: Partial<Order>) {
-    const cur = await this.getOrder(id);
-    if (!cur) throw new Error(`Order ${id} not found`);
-    const next: Order = { ...cur, ...patch, updated_at: new Date().toISOString() };
-    const { error } = await this.db.from("orders").update({ status: next.status, data: next }).eq("id", id);
-    if (error) throw new Error(`updateOrder: ${error.message}`);
-    return next;
+    for (let i = 0; i < 8; i++) {
+      const cur = await this.getOrder(id);
+      if (!cur) throw new Error(`Order ${id} not found`);
+      const next = await this.compareAndSwap(id, cur.updated_at, patch);
+      if (next) return next;
+    }
+    throw new Error(`Order ${id} changed while saving`);
   }
   async listOrders(statuses: OrderStatus[]) {
     const { data, error } = await this.db.from("orders").select("data").in("status", statuses).limit(500);
@@ -65,7 +93,23 @@ class SupabaseStore implements Store {
 // ---------- Local folder ----------
 
 class LocalStore implements Store {
+  private tails = new Map<string, Promise<void>>();
   constructor(private root: string) {}
+  /** One writer at a time per order, so a compare-and-swap cannot interleave with itself. */
+  private async locked<T>(id: string, fn: () => Promise<T>): Promise<T> {
+    const prev = this.tails.get(id) ?? Promise.resolve();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.tails.set(id, prev.then(() => gate));
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
   private orderPath(id: string) {
     if (!/^[\w-]+$/.test(id)) throw new Error("bad order id");
     return path.join(this.root, "orders", `${id}.json`);
@@ -86,12 +130,23 @@ class LocalStore implements Store {
       return null;
     }
   }
+  async compareAndSwap(id: string, expectedUpdatedAt: string, patch: Partial<Order>) {
+    return this.locked(id, async () => {
+      const cur = await this.getOrder(id);
+      if (!cur || cur.updated_at !== expectedUpdatedAt) return null;
+      const next = applyOrderPatch(cur, patch);
+      await fs.writeFile(this.orderPath(id), JSON.stringify(next, null, 2));
+      return next;
+    });
+  }
   async updateOrder(id: string, patch: Partial<Order>) {
-    const cur = await this.getOrder(id);
-    if (!cur) throw new Error(`Order ${id} not found`);
-    const next: Order = { ...cur, ...patch, updated_at: new Date().toISOString() };
-    await fs.writeFile(this.orderPath(id), JSON.stringify(next, null, 2));
-    return next;
+    for (let i = 0; i < 8; i++) {
+      const cur = await this.getOrder(id);
+      if (!cur) throw new Error(`Order ${id} not found`);
+      const next = await this.compareAndSwap(id, cur.updated_at, patch);
+      if (next) return next;
+    }
+    throw new Error(`Order ${id} changed while saving`);
   }
   async listOrders(statuses: OrderStatus[]) {
     const dir = path.join(this.root, "orders");
@@ -116,7 +171,16 @@ class LocalStore implements Store {
   }
 }
 
+/** The column value is the compare-and-swap version. Echo it as stored so the next update matches. */
+function withRowVersion(order: Order, columnUpdatedAt: unknown): Order {
+  if (columnUpdatedAt == null || columnUpdatedAt === "") return order;
+  return { ...order, updated_at: String(columnUpdatedAt) };
+}
+
 let store: Store | null = null;
+export function createLocalStore(root: string): Store {
+  return new LocalStore(root);
+}
 export function getStore(): Store {
   if (store) return store;
   const url = process.env.SUPABASE_URL;

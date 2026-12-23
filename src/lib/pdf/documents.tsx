@@ -4,6 +4,7 @@ import type { Style } from "@react-pdf/types";
 import { C, s } from "./theme";
 import type { CharacterContent, Customisation, Engine, GuestInput, SharedContent } from "../types";
 import { fillRolePlaceholders } from "../engines";
+import { formatPartyDate } from "../dates";
 
 export interface KitView {
   engine: Engine; // already customised
@@ -557,8 +558,7 @@ function to12h(t: string) {
 }
 
 function formatDate(iso: string) {
-  const d = new Date(`${iso}T12:00:00`);
-  return d.toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(",", "");
+  return formatPartyDate(iso);
 }
 
 // ------------------------------------------------------------------

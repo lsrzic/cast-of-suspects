@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { LostLock } from "./generation";
 import type {
   CharacterContent,
   Casting,
@@ -15,6 +16,22 @@ import { mockReskin, rewritableTexts, type Reskin } from "./custom-setting";
 export const MODEL = "claude-opus-5-5";
 /** Faster model for short, structured jobs (naming, quality review). */
 export const FAST_MODEL = "claude-sonnet-5-5";
+
+/**
+ * Per-call limits. A 5 minute timeout with several retries used to outlive the
+ * 300s Hobby function, so a slow call was killed mid-flight and never saved.
+ * One retry is enough; the next run continues from the booklets already stored.
+ */
+export const WRITER_LIMITS = {
+  nameTimeoutMs: 30_000,
+  nameRetries: 1,
+  writeTimeoutMs: 75_000,
+  writeRetries: 1,
+  reviewTimeoutMs: 40_000,
+  reviewRetries: 0,
+  reskinTimeoutMs: 90_000,
+  reskinRetries: 1,
+} as const;
 
 // ---------- Schemas (mirror types.ts) ----------
 
@@ -156,22 +173,43 @@ const TONE: Record<Customisation["tone"], string> = {
 
 let client: Anthropic | null = null;
 function anthropic() {
-  if (!client) client = new Anthropic({ maxRetries: 3, timeout: 5 * 60 * 1000 });
+  if (!client) client = new Anthropic({ maxRetries: WRITER_LIMITS.writeRetries, timeout: WRITER_LIMITS.writeTimeoutMs });
   return client;
 }
 
-type AskOptions = { model?: string; effort?: "low" | "medium" | "high"; system?: string };
+type AskOptions = {
+  model?: string;
+  effort?: "low" | "medium" | "high";
+  system?: string;
+  timeout?: number;
+  maxRetries?: number;
+  signal?: AbortSignal;
+};
 
 async function ask<T extends z.ZodType>(schema: T, user: string, maxTokens = 16000, opts: AskOptions = {}): Promise<z.infer<T>> {
-  const res = await anthropic().beta.messages.parse({
-    model: opts.model ?? MODEL,
-    max_tokens: maxTokens,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: opts.effort ?? "medium", format: betaZodOutputFormat(schema) },
-    system: [{ type: "text", text: opts.system ?? SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: user }],
-  });
+  if (opts.signal?.aborted) throw new LostLock();
+  let res;
+  try {
+    res = await anthropic().beta.messages.parse(
+      {
+        model: opts.model ?? MODEL,
+        max_tokens: maxTokens,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: opts.effort ?? "medium", format: betaZodOutputFormat(schema) },
+        system: [{ type: "text", text: opts.system ?? SYSTEM, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: user }],
+      },
+      {
+        timeout: opts.timeout ?? WRITER_LIMITS.writeTimeoutMs,
+        maxRetries: opts.maxRetries ?? WRITER_LIMITS.writeRetries,
+        signal: opts.signal,
+      },
+    );
+  } catch (err) {
+    if (opts.signal?.aborted) throw new LostLock();
+    throw err;
+  }
   if (res.stop_reason === "refusal") throw new Error("The AI declined to write this part of the kit.");
   if (res.stop_reason === "max_tokens") throw new Error("The AI ran out of room writing this part of the kit.");
   if (!res.parsed_output) throw new Error("The AI's answer couldn't be read.");
@@ -186,9 +224,11 @@ export function writerMode(): "claude" | "mock" {
 // ---------- Public API ----------
 
 export type CharacterNames = { guest_id: string; character_name: string; extras?: { key: string; value: string }[] }[];
+export type WriteOpts = { signal?: AbortSignal };
 
 /** Picks every guest's character name first, so the shared scenes and each booklet can be written in parallel with the same names. */
-export async function writeNames(e: Engine, c: Customisation, guests: GuestInput[], casting: Casting): Promise<CharacterNames> {
+export async function writeNames(e: Engine, c: Customisation, guests: GuestInput[], casting: Casting, opts: WriteOpts = {}): Promise<CharacterNames> {
+  if (opts.signal?.aborted) throw new LostLock();
   if (writerMode() === "mock") return mockShared(e, guests).names;
   const roleOf = (g: GuestInput) => casting.assignments[g.id];
   const slotsFor = (g: GuestInput) =>
@@ -206,7 +246,7 @@ export async function writeNames(e: Engine, c: Customisation, guests: GuestInput
 For every guest, return exactly one name. If a guest has a preferred_character_name, use it verbatim. Otherwise keep the guest's real first name and add an invented surname that suits them and their role (a short nickname in quotes is fine). Every name must be different.
 ${slots.length ? `\nAlso fill in these story details, one value each, following the rule (they will be used everywhere in the kit, so keep them short and specific):\n${JSON.stringify(slots)}` : "Return an empty extras list."}`,
     2000,
-    { model: FAST_MODEL, effort: "low" },
+    { model: FAST_MODEL, effort: "low", timeout: WRITER_LIMITS.nameTimeoutMs, maxRetries: WRITER_LIMITS.nameRetries, signal: opts.signal },
   );
   // Keep a preferred name verbatim and fall back to the real name if one is missing.
   return guests.map((g) => ({
@@ -225,7 +265,9 @@ export async function writeShared(
   casting: Casting,
   names: CharacterNames,
   feedback?: string,
+  opts: WriteOpts = {},
 ): Promise<{ names: CharacterNames; shared: SharedContent }> {
+  if (opts.signal?.aborted) throw new LostLock();
   if (writerMode() === "mock") return { ...mockShared(e, guests), names };
   const roleOf = (g: GuestInput) => casting.assignments[g.id];
   const nameOf = (g: GuestInput) => names.find((n) => n.guest_id === g.id)?.character_name ?? g.name;
@@ -251,6 +293,8 @@ Produce:
 - shared.detective_intro: ${c.host_plays_detective ? "the host's introduction as the investigating detective, 60 to 100 words" : "a short note that the host is the narrator, 30 to 60 words"}.
 - shared.closing_scene: 60 to 100 words to wrap up after the reveal.
 ${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
+    16000,
+    { timeout: WRITER_LIMITS.writeTimeoutMs, maxRetries: WRITER_LIMITS.writeRetries, signal: opts.signal },
   );
   return { names, shared: res.shared };
 }
@@ -264,7 +308,9 @@ export async function writeCharacter(
   allNames: { guest_id: string; character_name: string; role: string }[],
   feedback?: string,
   fixedExtras: { key: string; value: string }[] = [],
+  opts: WriteOpts = {},
 ): Promise<CharacterContent> {
+  if (opts.signal?.aborted) throw new LostLock();
   const core = e.core_roles.find((r) => r.id === roleId);
   const optional = e.optional_roles.find((r) => r.id === roleId);
   if (writerMode() === "mock") return mockCharacter(e, guest, roleId, characterName);
@@ -294,6 +340,7 @@ Produce, speaking to the guest as "you":
 ${core?.is_killer ? "This guest IS the killer. Tell them clearly, explain what they did and why, and give them tips to stay hidden." : "This guest is NOT the killer and must not be told who is."}
 ${feedback ? `\nA reviewer found these problems in the last draft. Fix them:\n${feedback}` : ""}`,
     8000,
+    { timeout: WRITER_LIMITS.writeTimeoutMs, maxRetries: WRITER_LIMITS.writeRetries, signal: opts.signal },
   );
   // Drop empty or stray rounds the model sometimes adds (e.g. a blank "round 0").
   const cleanRounds = out.rounds.filter(
@@ -308,7 +355,9 @@ export async function reviewKit(
   guests: GuestInput[],
   shared: SharedContent,
   characters: CharacterContent[],
+  opts: WriteOpts = {},
 ): Promise<ReviewResult> {
+  if (opts.signal?.aborted) throw new LostLock();
   if (writerMode() === "mock") return { pass: true, problems: [] };
   const res = await ask(
     ReviewSchema,
@@ -331,7 +380,7 @@ Mark a problem "blocking" only if it clearly breaks one of the rules above and w
 Write each "problem" as one or two plain sentences stating only the problem and the fix. Don't think aloud, and don't include things you checked and found fine.
 For each problem give the rule number it breaks. In "where", name the guest_id or the shared field.`,
     4000,
-    { model: FAST_MODEL },
+    { model: FAST_MODEL, timeout: WRITER_LIMITS.reviewTimeoutMs, maxRetries: WRITER_LIMITS.reviewRetries, signal: opts.signal },
   );
   // Only blocking problems hold the kit back; minor notes are ignored.
   const blocking = res.problems.filter((p) => p.severity === "blocking" && p.rule >= 1 && p.rule <= 6);
@@ -410,7 +459,8 @@ Keep exactly:
 Write in New Zealand English. Warm, funny, short sentences that read aloud well. No gore, no real poisons or drugs, nothing sexual, and nothing that mocks a real culture, religion or group. If the host's setting asks for anything like that, keep the place and leave the rest out.`;
 
 /** Rewrites a resolved story for the host's own setting. Returns the new words only. */
-export async function writeReskin(e: Engine, c: Customisation, feedback?: string[]): Promise<Reskin> {
+export async function writeReskin(e: Engine, c: Customisation, feedback?: string[], opts: WriteOpts = {}): Promise<Reskin> {
+  if (opts.signal?.aborted) throw new LostLock();
   const setting = c.custom_setting?.trim() ?? "";
   if (writerMode() === "mock") return mockReskin(e, setting);
   const user = `Move this story to the host's own setting.
@@ -432,5 +482,11 @@ ${JSON.stringify(rewritableTexts(e))}
 Also give a new story title (like "Death at Pūkeko Bay": short, with the place in it), a one-line tagline, and the dress code (the host's, or your suggestion).${
     feedback?.length ? `\n\nYour last attempt had these problems. Fix all of them:\n- ${feedback.slice(0, 40).join("\n- ")}` : ""
   }`;
-  return ask(ReskinSchema, user, 32000, { system: RESKIN_SYSTEM, effort: "medium" });
+  return ask(ReskinSchema, user, 32000, {
+    system: RESKIN_SYSTEM,
+    effort: "medium",
+    timeout: WRITER_LIMITS.reskinTimeoutMs,
+    maxRetries: WRITER_LIMITS.reskinRetries,
+    signal: opts.signal,
+  });
 }

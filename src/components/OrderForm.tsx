@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { formatPartyDate } from "@/lib/dates";
 import type { Customisable, Customisation, GuestInput } from "@/lib/types";
 import { PRICING } from "@/lib/site";
 
@@ -28,19 +29,6 @@ function hasExtras(g: Guest): boolean {
     g.prefers_small_role ||
     g.partner_guest_id
   );
-}
-
-/** "2026-12-24" → "Thursday 24 December 2026". */
-function niceDate(iso: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-NZ", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 function newGuest(n: number): Guest {
@@ -698,7 +686,8 @@ export default function OrderForm({
                 <strong>Victim:</strong> {c.victim_name}
               </li>
               <li>
-                <strong>Party:</strong> {niceDate(c.party_date)}, {c.party_time}
+                <strong>Party:</strong> {c.party_date ? formatPartyDate(c.party_date) : ""}
+                {c.party_time ? `, ${c.party_time}` : ""}
               </li>
               <li>
                 <strong>Killer:</strong> {c.killer_guest_id === "random" ? "Picked at random" : guests.find((g) => g.id === c.killer_guest_id)?.name}
