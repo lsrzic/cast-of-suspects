@@ -32,14 +32,30 @@ export async function POST(request: Request) {
           status: "paid",
           amount_cents: session.amount_total ?? order.amount_cents,
         });
-        if (paid) after(() => processOrder(orderId).catch(console.error));
+        if (paid) {
+          // All-stories bundle: the other stories were paid for by this order.
+          const ids = [orderId];
+          for (const sibId of (order.bundle_order_ids ?? []).filter((x) => x !== orderId)) {
+            const sib = await store.getOrder(sibId);
+            if (sib?.status === "pending_payment" && sib.bundle_parent_id === orderId) {
+              await store.updateOrder(sibId, { status: "paid" });
+              ids.push(sibId);
+            }
+          }
+          after(() => Promise.allSettled(ids.map((x) => processOrder(x).catch(console.error))));
+        }
       }
     }
   }
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     const orderId = charge.metadata?.order_id;
-    if (orderId && (await store.getOrder(orderId))) await store.updateOrder(orderId, { status: "refunded" });
+    const order = orderId ? await store.getOrder(orderId) : null;
+    if (order) {
+      for (const id of order.bundle_order_ids ?? [order.id]) {
+        if (await store.getOrder(id)) await store.updateOrder(id, { status: "refunded" });
+      }
+    }
   }
   return Response.json({ received: true });
 }

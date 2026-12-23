@@ -132,6 +132,8 @@ export interface Customisation {
   host_name: string;
   invite_message: string;
   extra_family_details: string; // free text, used for flavour only
+  /** "Your own setting": the customer's description of where the story moves to. Empty keeps the story's own setting. */
+  custom_setting?: string;
 }
 
 export type OrderStatus =
@@ -167,6 +169,11 @@ export interface Order {
   draft?: KitDraft;
   /** Set while a run owns this order. A stale heartbeat means the run was killed and can be taken over. */
   generation?: GenerationLock;
+  custom_title?: string; // the story's new title when it was moved to the customer's own setting
+  /** All-stories bundle: every order in the bundle, this one included, main order first. */
+  bundle_order_ids?: string[];
+  /** Set on the bundle's other stories: the order that was paid for. */
+  bundle_parent_id?: string;
 }
 
 /** One run's claim on an order. */

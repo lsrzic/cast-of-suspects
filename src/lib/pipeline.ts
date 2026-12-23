@@ -1,7 +1,8 @@
 import { randomUUID } from "crypto";
 import { getEngine, resolveEngine, fillRolePlaceholders, hasUnfilledPlaceholder, applyCustomisation } from "./engines";
 import { castRoles } from "./casting";
-import { writeNames, writeShared, writeCharacter, reviewKit, type CharacterNames } from "./writer";
+import { writeNames, writeShared, writeCharacter, reviewKit, writeReskin, type CharacterNames } from "./writer";
+import { buildCustomEngine, engineForOrder, hasCustomSetting, loadCustomEngine, ReskinError, saveCustomEngine } from "./custom-setting";
 import { renderKit } from "./pdf/render";
 import { getStore, type Store } from "./store";
 import { sendKitEmail, sendAdminAlert, emailEnabled, downloadToken } from "./email";
@@ -21,6 +22,11 @@ import {
 } from "./generation";
 import type { CharacterContent, Engine, GuestInput, Kit, KitDraft, KitProgress, Order, ReviewResult, SharedContent } from "./types";
 
+/** First draft plus up to two rewrites of only the parts the checks flagged. */
+const WRITE_ROUNDS = 3;
+/** Words a writer leaves behind when it didn't finish a passage. */
+const UNFINISHED_TEXT = /\bplaceholder\b|\bTODO\b|\bTBD\b|lorem ipsum|\[insert\b/i;
+
 /** Runs a paid order from casting to delivered email. Safe to call more than once; a live run is left alone. */
 export async function processOrder(orderId: string, store: Store = getStore()): Promise<Order> {
   const claimed = await claimGeneration(orderId, store);
@@ -30,7 +36,8 @@ export async function processOrder(orderId: string, store: Store = getStore()): 
     return order;
   }
 
-  const { order, token } = claimed;
+  let { order } = claimed;
+  const { token } = claimed;
   const started = Date.now();
   const ac = new AbortController();
   const heartbeat = setInterval(() => {
@@ -43,6 +50,7 @@ export async function processOrder(orderId: string, store: Store = getStore()): 
     const deadline = started + GENERATION_BUDGET_MS;
 
   try {
+    order = await prepareCustomSetting(order, ac.signal);
     const kit = await buildKit(order, progress.report, {
       deadline,
       signal: ac.signal,
@@ -155,6 +163,33 @@ async function chainResume(orderId: string) {
 
 export class NeedsReview extends Error {}
 
+/**
+ * For "Your own setting" orders: rewrites the story for the customer's setting once,
+ * proves the clue trail still works, and saves it so every later step and rebuild uses it.
+ */
+export async function prepareCustomSetting(order: Order, signal?: AbortSignal): Promise<Order> {
+  if (!hasCustomSetting(order) || (await loadCustomEngine(order.id))) return order;
+  const base = getEngine(order.story_id);
+  if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
+  const resolved = resolveEngine(base, order.customisation);
+  let feedback: string[] | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reskin = await writeReskin(resolved, order.customisation, feedback, { signal });
+    try {
+      const custom = buildCustomEngine(resolved, reskin);
+      await saveCustomEngine(order.id, custom);
+      return getStore().updateOrder(order.id, {
+        custom_title: custom.title,
+        customisation: { ...order.customisation, dress_code: order.customisation.dress_code || custom.default_dress_code },
+      });
+    } catch (err) {
+      if (!(err instanceof ReskinError)) throw err;
+      feedback = err.problems;
+    }
+  }
+  throw new NeedsReview(`Couldn't fit the story to the customer's setting: ${feedback?.slice(0, 8).join(" | ")}`);
+}
+
 type ProgressPatch = Partial<Omit<KitProgress, "started_at">>;
 export type ReportProgress = (patch: ProgressPatch) => void;
 
@@ -204,8 +239,8 @@ function draftWriter(store: Store, orderId: string, token: string) {
   return { save, flush: () => chain };
 }
 
-// Every booklet is written at the same time; a kit has at most 16 guests.
-const CONCURRENCY = 16;
+// Every booklet is written at the same time; a kit has at most 20 guests.
+const CONCURRENCY = 20;
 async function mapLimit<T, R>(items: T[], fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let i = 0;
@@ -227,9 +262,8 @@ export type BuildKitOptions = {
 };
 
 export async function buildKit(order: Order, report: ReportProgress = () => {}, options: BuildKitOptions = {}): Promise<Kit> {
-  const base = getEngine(order.story_id);
-  if (!base) throw new NeedsReview(`Unknown story ${order.story_id}`);
-  const engine = resolveEngine(base, order.customisation);
+  if (!getEngine(order.story_id)) throw new NeedsReview(`Unknown story ${order.story_id}`);
+  const engine = await engineForOrder(order);
   const casting = castRoles(engine, order.guests, order.customisation, order.id);
   const deadline = options.deadline ?? Number.POSITIVE_INFINITY;
   const timeLeft = () => deadline - Date.now();
@@ -269,7 +303,7 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}, 
     return { order_id: order.id, engine_id: engine.id, casting, shared, characters, review_notes };
   };
 
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < WRITE_ROUNDS; round++) {
     check();
     const toWrite = order.guests.filter((g) => !characters.find((c) => c.guest_id === g.id) || feedback.has(g.id));
     const needShared: boolean = shared === null || feedback.has("shared");
@@ -322,10 +356,12 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}, 
       review = await reviewKit(engine, order.guests, shared, characters, { signal: options.signal });
     }
     const reviewNotes = review.pass ? undefined : review.problems.map((p) => `${p.where}: ${p.problem}`).join(" | ").slice(0, 1500);
-    if (!problems.length && (review.pass || round === 1 || !shouldRewrite(timeLeft()))) return finish(reviewNotes);
+    // After the last rewrite, notes from the AI checker alone don't hold the kit back:
+    // the structural checks passed, so the customer gets it and a person reviews the notes.
+    if (!problems.length && (review.pass || round === WRITE_ROUNDS - 1 || !shouldRewrite(timeLeft()))) return finish(reviewNotes);
 
-    if (problems.length && round === 1) {
-      throw new NeedsReview(`Kit failed checks twice: ${problems.map((p) => p.problem).join(" | ").slice(0, 900)}`);
+    if (problems.length && round === WRITE_ROUNDS - 1) {
+      throw new NeedsReview(`Kit failed checks ${WRITE_ROUNDS} times: ${problems.map((p) => p.problem).join(" | ").slice(0, 900)}`);
     }
     if (problems.length && !shouldRewrite(timeLeft())) {
       throw new RetryLater(`Kit needs another writing pass: ${problems.map((p) => p.problem).join(" | ").slice(0, 500)}`);
@@ -333,7 +369,7 @@ export async function buildKit(order: Order, report: ReportProgress = () => {}, 
     feedback = groupProblems([...problems, ...review.problems], order.guests);
     report({ step: "polishing" });
   }
-  throw new NeedsReview(`Kit failed checks twice: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
+  throw new NeedsReview(`Kit failed checks ${WRITE_ROUNDS} times: ${[...feedback.values()].join(" | ").slice(0, 900)}`);
 }
 
 function allNames(order: Order, engine: Engine, names: CharacterNames, assignments: Record<string, string>) {
@@ -400,13 +436,18 @@ export function deterministicChecks(
   }
   const sharedText = JSON.stringify(shared);
   if (hasUnfilledPlaceholder(sharedText)) problems.push({ where: "shared", problem: "Shared text has an unfilled {placeholder}." });
+  if (UNFINISHED_TEXT.test(sharedText))
+    problems.push({ where: "shared", problem: "Shared text has an unfinished placeholder passage. Write the real text." });
+  for (const ch of characters) {
+    if (UNFINISHED_TEXT.test(JSON.stringify(ch)))
+      problems.push({ where: ch.guest_id, problem: "Booklet has an unfinished placeholder passage. Write the real text." });
+  }
   return problems;
 }
 
 async function renderAndStore(order: Order, kit: Kit) {
   const store = getStore();
-  const base = getEngine(order.story_id)!;
-  const engine = resolveEngine(base, order.customisation);
+  const engine = await engineForOrder(order);
   const photos: Record<string, Buffer | undefined> = {};
   await Promise.all(
     order.guests.map(async (g) => {
@@ -415,7 +456,7 @@ async function renderAndStore(order: Order, kit: Kit) {
   );
   const files = await renderKit({
     engine,
-    title: applyCustomisation(base.title_template, order.customisation),
+    title: order.custom_title ?? applyCustomisation(engine.title_template, order.customisation),
     c: order.customisation,
     shared: kit.shared,
     characters: kit.characters,

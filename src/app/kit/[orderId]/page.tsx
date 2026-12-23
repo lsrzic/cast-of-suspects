@@ -1,9 +1,12 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
+import Link from "next/link";
+import type { Order } from "@/lib/types";
 import { getStore } from "@/lib/store";
-import { checkToken, emailEnabled } from "@/lib/email";
-import { getEngine, applyCustomisation } from "@/lib/engines";
+import { checkToken, downloadToken, emailEnabled } from "@/lib/email";
+import { getEngine } from "@/lib/engines";
+import { hasCustomSetting, loadCustomEngine, orderTitle } from "@/lib/custom-setting";
 import { getStoryArt } from "@/lib/story-art";
 import { kitProgressView } from "@/lib/generation";
 import { loadStoredKit } from "@/lib/pipeline";
@@ -33,7 +36,7 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   const order = await getStore().getOrder(orderId);
   if (!order) return <p>We couldn&apos;t find this order. Please reply to your confirmation email and we&apos;ll sort it out.</p>;
   const e = getEngine(order.story_id);
-  const title = e ? applyCustomisation(e.title_template, order.customisation) : "Your murder mystery";
+  const title = orderTitle(order);
   const art = getStoryArt(order.story_id);
   const shouldClearDraft = sp.paid === "1" || order.status !== "pending_payment";
 
@@ -80,6 +83,8 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
           emailOn={emailEnabled()}
         />
 
+        <BundleKits order={order} />
+
         {cast.length > 0 && (
           <section className="mt-10">
             <h2 className="font-display text-2xl text-pounamu">Meet your cast</h2>
@@ -112,8 +117,9 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
   if (order.personal_data_deleted) return <p>This kit has been deleted, as promised, 30 days after the party.</p>;
 
   const storedKit = await loadStoredKit(order.id);
+  const roles = (hasCustomSetting(order) && (await loadCustomEngine(order.id))) || e;
   const roleLabelFor = (roleId: string) =>
-    (e?.core_roles.find((r) => r.id === roleId)?.title ?? e?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
+    (roles?.core_roles.find((r) => r.id === roleId)?.title ?? roles?.optional_roles.find((r) => r.id === roleId)?.title ?? "Suspect").replace(
       " (the killer)",
       "",
     );
@@ -122,17 +128,31 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
     <>
       {banner}
       <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">All done</p>
-      <h1 className="mt-1 font-display text-4xl text-pounamu">Your PDF is ready</h1>
+      <h1 className="mt-1 font-display text-4xl text-pounamu">Your kit is ready</h1>
       <p className="mt-2 text-muted">{title}</p>
       <p className="mt-4 leading-relaxed">
-        Download it below.
+        Your files are below.
         {order.email_sent ? (
           <>
-            {" "}We&apos;ve also emailed it to <strong>{order.email}</strong>.
+            {" "}We&apos;ve also emailed the link to <strong>{order.email}</strong>.
           </>
-        ) : null}{" "}
-        Start with the <strong>host guide</strong>, and don&apos;t read the solution at the back until the night!
+        ) : null}
       </p>
+
+      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Now", "Read the host guide, but stop at the solution page. Save that for the night."],
+          ["A week before", "Send each guest their invitation, then their booklet a few days later. Both are in the guest files zip."],
+          ["On the day", "Print the evidence pack and newspaper, and put each round's cards in its own envelope."],
+        ].map(([when, what], i) => (
+          <li key={when} className="rounded-xl border border-line bg-white/80 p-4 text-sm leading-relaxed">
+            <span className="font-serif text-xs font-bold tracking-[0.14em] text-gold uppercase">
+              {i + 1}. {when}
+            </span>
+            <span className="mt-1 block text-ink/85">{what}</span>
+          </li>
+        ))}
+      </ol>
 
       {storedKit ? (
         <KitPersonaliser
@@ -178,9 +198,42 @@ async function Kit({ params, searchParams }: Pick<PageProps<"/kit/[orderId]">, "
         </ul>
       )}
 
+      <BundleKits order={order} />
+
       <p className="mt-6 text-sm text-muted">
         This page stays available until 30 days after your party, so bookmark it.
       </p>
     </>
+  );
+}
+
+/** All-stories bundle: links to the kits for the other stories, each with its own page. */
+async function BundleKits({ order }: { order: Order }) {
+  const others = (order.bundle_order_ids ?? []).filter((id) => id !== order.id);
+  if (!others.length) return null;
+  const store = getStore();
+  const kits = (await Promise.all(others.map((id) => store.getOrder(id)))).filter((o): o is Order => !!o);
+  const statusLabel = (o: Order) =>
+    o.status === "delivered" ? "Ready" : o.status === "paid" || o.status === "generating" ? "Being written..." : o.status === "pending_payment" ? "Waiting for payment" : "Being checked";
+  return (
+    <section className="mt-10 rounded-xl border border-gold/40 bg-white/80 p-5">
+      <h2 className="font-display text-2xl text-pounamu">Your other murder mysteries</h2>
+      <p className="mt-1 text-sm text-muted">
+        You bought every story, so the same guests star in each one. Every kit has its own page where you can edit names, bios and party details.
+      </p>
+      <ul className="mt-4 divide-y divide-line">
+        {kits.map((o) => (
+          <li key={o.id} className="flex items-center justify-between gap-4 py-3">
+            <span>
+              <span className="block font-bold text-ink">{orderTitle(o)}</span>
+              <span className="text-sm text-muted">{statusLabel(o)}</span>
+            </span>
+            <Link className="btn px-4 py-2 text-sm" href={`/kit/${o.id}?t=${downloadToken(o.id)}`}>
+              Open kit
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

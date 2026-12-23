@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import Link from "next/link";
 import { ENGINES } from "@/lib/engines";
-import { SITE, siteUrl } from "@/lib/site";
+import { PRICING, SITE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Pōhutukawa Summer type: DM Serif Display headings with DM Sans for editorial and body text
@@ -37,12 +37,12 @@ export const metadata: Metadata = {
     template: "%s · WHODUNNIT?",
   },
   description:
-    "Personalised murder mystery dinner party kits written around your real guests: their names, photos, jobs and in-jokes. Made in Aotearoa New Zealand, from NZ$19.99, ready to print in minutes.",
+    `Personalised murder mystery dinner party kits written around your real guests: their names, photos, jobs and in-jokes. Made in Aotearoa New Zealand, fully customisable and ready to print in minutes. ${PRICING.onSale ? "Christmas sale: " : ""}${PRICING.singleLabel} a story, or all ${PRICING.storyCount} for ${PRICING.bundleLabel}.`,
   keywords: [
     "murder mystery party game New Zealand",
     "personalised murder mystery kit NZ",
     "Kiwi murder mystery dinner party",
-    "printable murder mystery game for 6 to 16 players",
+    "printable murder mystery game for 6 to 20 players",
     "Christmas murder mystery NZ",
     "bach weekend party game",
   ],
@@ -54,14 +54,12 @@ export const metadata: Metadata = {
     siteName: SITE.brand,
     url: base,
     title: "WHODUNNIT? The Great Kiwi Murder Mystery",
-    description:
-      "Murder mystery party kits written around your real guests: their names, faces, jobs and family in-jokes. Made in Aotearoa New Zealand, from NZ$19.99.",
+    description: `Murder mystery party kits written around your real guests: their names, faces, jobs and family in-jokes. Made in Aotearoa New Zealand, from ${PRICING.singleLabel}.`,
   },
   twitter: {
     card: "summary_large_image",
     title: "WHODUNNIT? The Great Kiwi Murder Mystery",
-    description:
-      "Personalised printable murder mystery kits starring your family and mates. Made in Aotearoa New Zealand, from NZ$19.99.",
+    description: `Personalised printable murder mystery kits starring your family and mates. Made in Aotearoa New Zealand, from ${PRICING.singleLabel}.`,
   },
 };
 
@@ -104,6 +102,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${display.variable} ${editorial.variable} ${body.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans selection:bg-gold-light/40 selection:text-pounamu-deeper">
+        {PRICING.onSale && (
+          <Link
+            href="/#pricing"
+            className="block bg-crimson px-4 py-2 text-center text-sm font-bold text-paper transition hover:bg-crimson/90"
+          >
+            🎄 {PRICING.saleName}: every story {PRICING.singleLabel}
+            <span className="hidden sm:inline"> (normally {PRICING.regularSingleLabel})</span> · All {PRICING.storyCount} for {PRICING.bundleLabel}{" "}
+            <span className="hidden underline underline-offset-4 sm:inline">See the deals →</span>
+          </Link>
+        )}
         <header className="sticky top-0 z-40 border-b border-line/90 bg-paper/92 backdrop-blur-md">
           <nav aria-label="Main navigation" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5">
             <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -203,7 +211,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </a>
               </p>
               <p className="mt-3 text-xs text-paper/55">
-                All prices in New Zealand dollars (NZD) · From NZ$19.99 per party.
+                All prices in New Zealand dollars (NZD) · {PRICING.singleLabel} a story · All {PRICING.storyCount} for {PRICING.bundleLabel}.
               </p>
             </div>
           </div>

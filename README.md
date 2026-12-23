@@ -13,7 +13,7 @@ Personalised murder mystery party kits. Customers pick a story, describe their g
 7. **Delivery**: email with a private download link (`/kit/[orderId]?t=...`).
 8. **Cron** (`/api/cron/process`, daily at 6 am NZ time so it also works on the free Hobby plan; on Pro you can change `vercel.json` to `*/10 * * * *` for faster retries): retries unfinished kits, sends the day-before reminder and the day-after review request, and deletes photos and guest details 30 days after the party.
 
-Stories live in `engines/*.json`. Each is a fixed plot with six core roles, up to ten optional roles, evidence per round, two group votes, and a solution. `npm run check:engines` proves each story has exactly one possible killer at every guest count from 6 to 16.
+Stories live in `engines/*.json`. Each is a fixed plot with six core roles, up to fourteen optional roles, evidence per round, two group votes, and a solution. `npm run check:engines` proves each story has exactly one possible killer at every guest count from 6 to 20.
 
 ## Commands
 
@@ -22,6 +22,7 @@ npm install
 npm run dev                # http://localhost:3000
 npm run check:engines      # logic check on every story
 npm run test:order -- death-at-pukeko-bay 8   # build a full kit without payment
+npm run test:order -- death-at-pukeko-bay 8 "Mum's 60th at the Raglan surf club"   # same, in your own setting
 npm run build
 ```
 

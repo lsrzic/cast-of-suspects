@@ -11,6 +11,7 @@ import type {
   ReviewResult,
   SharedContent,
 } from "./types";
+import { mockReskin, rewritableTexts, type Reskin } from "./custom-setting";
 
 export const MODEL = "claude-opus-5-5";
 /** Faster model for short, structured jobs (naming, quality review). */
@@ -28,6 +29,8 @@ export const WRITER_LIMITS = {
   writeRetries: 1,
   reviewTimeoutMs: 40_000,
   reviewRetries: 0,
+  reskinTimeoutMs: 90_000,
+  reskinRetries: 1,
 } as const;
 
 // ---------- Schemas (mirror types.ts) ----------
@@ -79,6 +82,14 @@ const ReviewSchema = z.object({
       problem: z.string(),
     }),
   ),
+});
+
+const ReskinSchema = z.object({
+  title: z.string(),
+  tagline: z.string(),
+  dress_code: z.string(),
+  locations: z.array(z.object({ from: z.string(), to: z.string() })),
+  texts: z.array(z.object({ path: z.string(), text: z.string() })),
 });
 
 // ---------- Prompts ----------
@@ -169,6 +180,7 @@ function anthropic() {
 type AskOptions = {
   model?: string;
   effort?: "low" | "medium" | "high";
+  system?: string;
   timeout?: number;
   maxRetries?: number;
   signal?: AbortSignal;
@@ -185,7 +197,7 @@ async function ask<T extends z.ZodType>(schema: T, user: string, maxTokens = 160
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         output_config: { effort: opts.effort ?? "medium", format: betaZodOutputFormat(schema) },
-        system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+        system: [{ type: "text", text: opts.system ?? SYSTEM, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: user }],
       },
       {
@@ -429,4 +441,52 @@ export function mockCharacter(e: Engine, g: GuestInput, roleId: string, characte
     invitation_teaser: `${characterName} has a secret. Come and find out what it is.`,
     extras,
   };
+}
+
+// ---------- Your own setting ----------
+
+const RESKIN_SYSTEM = `You move tested murder mystery stories to a new setting for a New Zealand party kit business.
+You are given a story whose plot, times, clues and killer are proven to have exactly one solution, and a host's description of where they want it set instead.
+Rewrite the story's words so it happens in the host's setting, while the logic stays identical.
+
+Keep exactly:
+- Who did it, why (the motive can be re-themed but must be the same kind of reason), and every alibi.
+- Every time (for example 8:31 pm stays 8:31 pm), every evidence id (1A, 2C...), every {placeholder} such as {old_mate.first_name}, written exactly as given.
+- What each clue proves. If a clue was a phone record, deck camera or torch, it can become something that fits the new place, but it must prove the same thing about the same people at the same times.
+- Each location stays a separate place. Map every old location to one new location that fits the setting; the scene of the crime must stay a place only the killer was in at the time of death.
+- Each role keeps the same part in the plot. You may retitle roles to fit (The Neighbour could become The Rival Club Captain).
+
+Write in New Zealand English. Warm, funny, short sentences that read aloud well. No gore, no real poisons or drugs, nothing sexual, and nothing that mocks a real culture, religion or group. If the host's setting asks for anything like that, keep the place and leave the rest out.`;
+
+/** Rewrites a resolved story for the host's own setting. Returns the new words only. */
+export async function writeReskin(e: Engine, c: Customisation, feedback?: string[], opts: WriteOpts = {}): Promise<Reskin> {
+  if (opts.signal?.aborted) throw new LostLock();
+  const setting = c.custom_setting?.trim() ?? "";
+  if (writerMode() === "mock") return mockReskin(e, setting);
+  const user = `Move this story to the host's own setting.
+
+Host's setting: ${JSON.stringify(setting)}
+Name of the place: ${JSON.stringify(c.venue_name)}
+Town or area: ${JSON.stringify(c.area_name)}
+Tone: ${TONE[c.tone]}
+Host's dress code: ${c.dress_code ? JSON.stringify(c.dress_code) : "none given, suggest one that suits the setting (under 15 words)"}
+
+The plot, for reference (times, alibis and who did it):
+${JSON.stringify({ timeline: e.timeline, scene: e.scene, killer_role: e.killer_role, solution: e.solution, evidence: e.evidence.map((x) => ({ id: x.id, round: x.round, establishes: x.establishes })), roles: e.core_roles.map((r) => ({ id: r.id, location_at_time_of_death: r.location_at_time_of_death, alibi_evidence: r.alibi_evidence })) })}
+
+Locations to rename (every one, each to a different place): ${JSON.stringify(e.setting.locations)}
+
+Rewrite every one of these texts for the new setting. Return each path exactly once, unchanged, with its new text:
+${JSON.stringify(rewritableTexts(e))}
+
+Also give a new story title (like "Death at Pūkeko Bay": short, with the place in it), a one-line tagline, and the dress code (the host's, or your suggestion).${
+    feedback?.length ? `\n\nYour last attempt had these problems. Fix all of them:\n- ${feedback.slice(0, 40).join("\n- ")}` : ""
+  }`;
+  return ask(ReskinSchema, user, 32000, {
+    system: RESKIN_SYSTEM,
+    effort: "medium",
+    timeout: WRITER_LIMITS.reskinTimeoutMs,
+    maxRetries: WRITER_LIMITS.reskinRetries,
+    signal: opts.signal,
+  });
 }

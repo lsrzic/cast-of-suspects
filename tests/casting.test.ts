@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENGINES, defaultCustomisation, resolveEngine, priceForGuests, applyCustomisation, hasUnfilledPlaceholder } from "../src/lib/engines";
+import { ENGINES, defaultCustomisation, resolveEngine, priceForOrder, applyCustomisation, hasUnfilledPlaceholder } from "../src/lib/engines";
 import { castRoles, CastingError } from "../src/lib/casting";
 import { checkEngine } from "../src/lib/engine-check";
 import { mockShared, mockCharacter } from "../src/lib/writer";
 import { deterministicChecks } from "../src/lib/pipeline";
 import { applyKitPersonalisation } from "../src/lib/kit-personalise";
+import { bundleCustomisation } from "../src/lib/bundle";
+import { PRICING } from "../src/lib/site";
 import type { Engine, GuestInput, Kit, Order } from "../src/lib/types";
 
 const ADULT_ONLY = new Set(["spouse", "ex", "neighbour", "fiance"]);
@@ -123,11 +125,37 @@ test("couples stay out of the secret romance unless allowed", () => {
   }
 });
 
-test("prices: NZ$19.99 up to 10 guests, NZ$24.99 for 11 to 16", () => {
-  assert.equal(priceForGuests(6), 1999);
-  assert.equal(priceForGuests(10), 1999);
-  assert.equal(priceForGuests(11), 2499);
-  assert.equal(priceForGuests(16), 2499);
+test("prices: one flat price per story, and the all-stories bundle costs less than buying them separately", () => {
+  assert.equal(priceForOrder(false), PRICING.singleCents);
+  assert.equal(priceForOrder(true), PRICING.bundleCents);
+  assert.ok(PRICING.bundleCents < PRICING.singleCents * ENGINES.length);
+  assert.equal(PRICING.storyCount, ENGINES.length);
+  if (PRICING.onSale) {
+    assert.equal(PRICING.singleCents, 999);
+    assert.equal(PRICING.bundleCents, 2000);
+    assert.equal(PRICING.singleLabel, "NZ$9.99");
+    assert.equal(PRICING.bundleLabel, "NZ$20");
+    assert.equal(PRICING.separateTotalLabel, "NZ$39.96");
+  }
+});
+
+test("bundle: every other story gets its own setting and the party's shared details", () => {
+  const main = ENGINES[0];
+  const c = { ...defaultCustomisation(main), host_name: "Sue", party_date: "2026-12-24", killer_guest_id: "g3", custom_setting: "The office Christmas do at the bowls club" };
+  for (const other of ENGINES.slice(1)) {
+    const sc = bundleCustomisation(other, c);
+    const own = defaultCustomisation(other);
+    assert.equal(sc.venue_name, own.venue_name);
+    assert.equal(sc.victim_name, own.victim_name);
+    assert.equal(sc.host_name, "Sue");
+    assert.equal(sc.party_date, "2026-12-24");
+    assert.equal(sc.killer_guest_id, "random", "a different surprise killer in each story");
+    assert.equal(sc.custom_setting, "");
+    for (let n = other.players.min; n <= other.players.max; n++) {
+      const gs = guests(n);
+      castRoles(resolveEngine(other, sc), gs, sc, `bundle-${other.id}-${n}`);
+    }
+  }
 });
 
 test("personalisation: custom character names and descriptions apply before and after purchase", () => {

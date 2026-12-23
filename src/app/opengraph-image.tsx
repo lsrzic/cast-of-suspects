@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { PRICING } from "@/lib/site";
 
 export const alt = "WHODUNNIT? The Great Kiwi Murder Mystery: personalised murder mystery party games";
 export const size = { width: 1200, height: 630 };
@@ -33,7 +34,7 @@ export default async function Image() {
           Personalised whodunnits written around your real guests, their photos and your family in-jokes.
         </div>
         <div style={{ fontSize: 28, marginTop: 42, color: "#e5be67" }}>
-          From NZ$19.99 · Print tonight · 6 to 16 guests
+          {`${PRICING.onSale ? `${PRICING.saleName}: ` : "From "}${PRICING.singleLabel} · All ${PRICING.storyCount} for ${PRICING.bundleLabel} · 6 to 20 guests`}
         </div>
       </div>
     ),

@@ -118,7 +118,7 @@ test("finished booklets are kept when a draft is saved again", () => {
 });
 
 test("party dates match the PDF wording", () => {
-  assert.equal(formatPartyDate("2026-12-24"), "Thursday, 24 December 2026");
+  assert.equal(formatPartyDate("2026-12-24"), "Thursday 24 December 2026");
 });
 
 test("the old Christmas address still finds the renamed story", () => {

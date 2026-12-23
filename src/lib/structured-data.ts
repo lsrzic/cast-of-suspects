@@ -2,7 +2,10 @@ import type { Engine } from "./types";
 import type { StoryArt } from "./story-art";
 import { ENGINES } from "./engines";
 import { getStoryArt } from "./story-art";
-import { SITE, siteUrl } from "./site";
+import { PRICING, SITE, siteUrl } from "./site";
+
+/** NZ$ cents to a schema.org price, e.g. 999 → "9.99". */
+const price = (cents: number) => (cents / 100).toFixed(2);
 
 export function homeGraphJsonLd(
   steps: { n: string; title: string; text: string }[],
@@ -53,9 +56,9 @@ export function homeGraphJsonLd(
               offers: {
                 "@type": "AggregateOffer",
                 priceCurrency: "NZD",
-                lowPrice: "19.99",
-                highPrice: "24.99",
-                offerCount: 2,
+                lowPrice: price(PRICING.singleCents),
+                highPrice: price(PRICING.singleCents),
+                offerCount: 1,
                 availability: "https://schema.org/InStock",
                 url: `${base}/stories/${e.id}`,
               },
@@ -66,7 +69,7 @@ export function homeGraphJsonLd(
       {
         "@type": "HowTo",
         name: "How to host a personalised Whodunnit? murder mystery dinner party",
-        description: "Pick a Kiwi murder mystery story, enter details about your 6 to 16 guests, and print your custom PDF kit in minutes.",
+        description: "Pick a Kiwi murder mystery story, enter details about your 6 to 20 guests, and print your custom PDF kit in minutes.",
         totalTime: "PT15M",
         step: steps.map((s, idx) => ({
           "@type": "HowToStep",
@@ -134,24 +137,24 @@ export function storyGraphJsonLd(engine: Engine, art: StoryArt) {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "NZD",
-          lowPrice: "19.99",
-          highPrice: "24.99",
+          lowPrice: price(PRICING.singleCents),
+          highPrice: price(PRICING.bundleCents),
           offerCount: 2,
           availability: "https://schema.org/InStock",
           url: `${storyUrl}/create`,
           offers: [
             {
               "@type": "Offer",
-              name: "Standard party (6 to 10 guests)",
-              price: "19.99",
+              name: "One personalised kit (6 to 20 guests)",
+              price: price(PRICING.singleCents),
               priceCurrency: "NZD",
               availability: "https://schema.org/InStock",
               url: `${storyUrl}/create`,
             },
             {
               "@type": "Offer",
-              name: "Big gathering (11 to 16 guests)",
-              price: "24.99",
+              name: `All ${PRICING.storyCount} stories, personalised for the same guests`,
+              price: price(PRICING.bundleCents),
               priceCurrency: "NZD",
               availability: "https://schema.org/InStock",
               url: `${storyUrl}/create`,

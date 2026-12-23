@@ -216,7 +216,7 @@ function ConceptPoster({ stories }: { stories: StoryCardData[] }) {
                 </span>
               </div>
               <p className="mt-5 text-sm font-medium text-[#e5ab3a]">
-                6–10 guests NZ$19.99 · 11–16 guests NZ$24.99 · Edit names &amp; bios anytime
+                6–10 guests NZ$19.99 · 11–20 guests NZ$24.99 · Edit names &amp; bios anytime
               </p>
             </div>
 
@@ -275,7 +275,7 @@ function ConceptPoster({ stories }: { stories: StoryCardData[] }) {
               Pick your Kiwi mystery
             </h2>
           </div>
-          <p className="text-sm font-semibold text-[#4b6066]">6 to 16 guests · Ready in 10 minutes</p>
+          <p className="text-sm font-semibold text-[#4b6066]">6 to 20 guests · Ready in 10 minutes</p>
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -327,7 +327,7 @@ function ConceptPoster({ stories }: { stories: StoryCardData[] }) {
             </p>
           </div>
           <div className="rounded-xl border-2 border-[#c93b2b] bg-[#113942] px-6 py-4 text-center text-[#fbf5e7]">
-            <p className="text-xs font-bold tracking-wider text-[#e5ab3a] uppercase">11–16 guests</p>
+            <p className="text-xs font-bold tracking-wider text-[#e5ab3a] uppercase">11–20 guests</p>
             <p style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }} className="text-3xl font-bold text-[#e5ab3a]">
               NZ$24.99
             </p>
@@ -405,7 +405,7 @@ function ConceptSunday({ stories }: { stories: StoryCardData[] }) {
                 <p className="mt-0.5 text-[#5b6f66]">One payment per party</p>
               </div>
               <div>
-                <p className="font-bold text-[#1b352c]">6 to 16 guests</p>
+                <p className="font-bold text-[#1b352c]">6 to 20 guests</p>
                 <p className="mt-0.5 text-[#5b6f66]">2–2.5 hours play time</p>
               </div>
               <div>
@@ -519,7 +519,7 @@ function ConceptSunday({ stories }: { stories: StoryCardData[] }) {
               </p>
             </div>
             <div className="rounded-2xl bg-[#1b352c] p-6 text-[#f9f6f0]">
-              <p className="text-xs font-semibold text-[#d4e0d8]">11–16 guests</p>
+              <p className="text-xs font-semibold text-[#d4e0d8]">11–20 guests</p>
               <p style={{ fontFamily: "var(--font-newsreader), Georgia, serif" }} className="mt-2 text-4xl text-[#f9f6f0]">
                 NZ$24.99
               </p>
@@ -667,7 +667,7 @@ function ConceptIndie({ stories }: { stories: StoryCardData[] }) {
             </h2>
           </div>
           <span className="rounded-full border-2 border-[#1e1a16] bg-[#e5efd8] px-3.5 py-1 text-xs font-extrabold text-[#1d4d3a]">
-            6 to 16 guests · Zero gore
+            6 to 20 guests · Zero gore
           </span>
         </div>
 
@@ -722,7 +722,7 @@ function ConceptIndie({ stories }: { stories: StoryCardData[] }) {
               </p>
             </div>
             <div className="rounded-xl border-2 border-[#1e1a16] bg-[#f2bc3d] px-5 py-4 text-center shadow-[4px_4px_0_#1e1a16]">
-              <p className="text-xs font-bold text-[#1e1a16]">11–16 guests</p>
+              <p className="text-xs font-bold text-[#1e1a16]">11–20 guests</p>
               <p style={{ fontFamily: "var(--font-bricolage), sans-serif" }} className="text-3xl font-extrabold text-[#1e1a16]">
                 NZ$24.99
               </p>

@@ -5,12 +5,13 @@
 ## Quick Facts
 - **Product:** Custom-written printable PDF murder mystery dinner party kits
 - **Origin:** Made in Aotearoa New Zealand (written in New Zealand English with Kiwi settings, playable anywhere in NZ or worldwide)
-- **Group size:** 6 to 16 guests (plus 1 host who runs the night as detective or narrator)
+- **Group size:** 6 to 20 guests (plus 1 host who runs the night as detective or narrator)
 - **Play time:** 2 to 2.5 hours, designed to fit comfortably around dinner
 - **Age rating:** 16+ (cosy, witty and funny — no gore)
 - **Pricing (NZD):**
-  - 6 to 10 guests: NZ$19.99 (one-off payment per party)
-  - 11 to 16 guests: NZ$24.99 (one-off payment per party)
+  - One story, any party from 6 to 20 guests: NZ$9.99 in our Christmas sale (normally NZ$19.99)
+  - All 4 stories, each written for the same guests: NZ$20
+- **Fully customisable:** choose the setting (or move it to your own), victim, killer and party details, and edit any character name or bio after purchase
 - **Delivery:** Instant printable PDF kit emailed within ~10 minutes (plus a free downloadable sample PDF)
 - **Privacy:** Guest photos and personal details are automatically deleted 30 days after the party date under the New Zealand Privacy Act 2020.
 
@@ -23,10 +24,10 @@
 6. Name tags and accusation slips
 
 ## Available Stories
-- **A Very Kiwi Christmas Murder** (`/stories/a-very-kiwi-christmas-murder`): Christmas Day backyard cricket, a pavlova, and an uncle on the garage roof who never comes down for presents. 6–16 guests, 2–2.5 hours.
-- **Death at Pūkeko Bay** (`/stories/death-at-pukeko-bay`): A stormy weekend at the family bach, a flooded road, the power goes out, and the owner is found in the boatshed. 6–16 guests, 2–2.5 hours.
-- **Last Pour at Ashby Estate** (`/stories/till-death-at-the-vineyard`): A glamorous vineyard vintage-release dinner party, a prized decanter, and one very final toast in the barrel room. 6–16 guests, 2–2.5 hours.
-- **Snowed In at Kahu Lodge** (`/stories/snowed-in-at-the-lodge`): A Southern Alps blizzard traps guests at a cosy mountain ski lodge where a legend never returns from the sauna. 6–16 guests, 2–2.5 hours.
+- **A Very Kiwi Christmas Murder** (`/stories/a-very-kiwi-christmas-murder`): Christmas Day backyard cricket, a pavlova, and an uncle on the garage roof who never comes down for presents. 6–20 guests, 2–2.5 hours.
+- **Death at Pūkeko Bay** (`/stories/death-at-pukeko-bay`): A stormy weekend at the family bach, a flooded road, the power goes out, and the owner is found in the boatshed. 6–20 guests, 2–2.5 hours.
+- **Last Pour at Ashby Estate** (`/stories/till-death-at-the-vineyard`): A glamorous vineyard vintage-release dinner party, a prized decanter, and one very final toast in the barrel room. 6–20 guests, 2–2.5 hours.
+- **Snowed In at Kahu Lodge** (`/stories/snowed-in-at-the-lodge`): A Southern Alps blizzard traps guests at a cosy mountain ski lodge where a legend never returns from the sauna. 6–20 guests, 2–2.5 hours.
 
 ## Customisation Options
 - Rename the venue/bach, area/town, victim and dress code

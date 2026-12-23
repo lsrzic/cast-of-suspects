@@ -5,7 +5,7 @@
   "title_template": "Christmas at {venue.name}: A Very Kiwi Murder",
   "tagline": "Backyard cricket. A pavlova. An uncle on the garage roof who never comes down for presents.",
   "blurb": "It's Christmas Day at the family house, and everyone's out the back for cricket. Uncle Clive has snuck up onto the garage roof to fix the Santa sleigh decoration as a surprise. When the six is hit, nobody hears the ladder go. A sunny, silly Christmas whodunnit for the whole extended family.",
-  "players": { "min": 6, "max": 16 },
+  "players": { "min": 6, "max": 20 },
   "age_rating": "16+",
   "duration_minutes": [120, 150],
   "tone": "Sunny, silly, festive, not gory",
@@ -152,7 +152,11 @@
     { "id": "gardener", "title": "The Green Thumb", "secret": "Bought the prize tomatoes from the market.", "witness": "Noticed a sparkly footprint in the freshly dug garden bed by the garage.", "repeats_evidence": "3A" },
     { "id": "teen_genius", "title": "The Tech Whizz", "secret": "Has read everyone's group chats.", "witness": "Knows exactly who was in {victim.short}'s private chat.", "repeats_evidence": "1C" },
     { "id": "barbecue", "title": "The Barbecue King", "secret": "Burnt the first batch of sausages and hid them in the hedge.", "witness": "Saw {victim.short} slip off towards the garage with the ladder at about 3:20.", "repeats_evidence": "1C" },
-    { "id": "baby_sitter", "title": "The Designated Driver", "secret": "Has been drinking the 'non-alcoholic' bubbles all day. It's alcoholic.", "witness": "Saw {victim.short} with an envelope at lunch, muttering 'they'll never believe it'.", "repeats_evidence": "3B" }
+    { "id": "baby_sitter", "title": "The Designated Driver", "secret": "Has been drinking the 'non-alcoholic' bubbles all day. It's alcoholic.", "witness": "Saw {victim.short} with an envelope at lunch, muttering 'they'll never believe it'.", "repeats_evidence": "3B" },
+    { "id": "pav_queen", "title": "The Pavlova Queen", "secret": "The pav is from the supermarket, with extra kiwifruit on top to hide it.", "witness": "Was in and out of the kitchen and saw the Host stirring gravy on the video call the whole time.", "repeats_evidence": "2C" },
+    { "id": "commentator", "title": "The Cricket Commentator", "secret": "Doesn't actually know the rules of cricket.", "witness": "Called the six live at 3:42: the Golden Child batting, the In-Law bowling and the Organiser umpiring.", "repeats_evidence": "2B" },
+    { "id": "handyman", "title": "The DIY Enthusiast", "secret": "Has never finished a single DIY job.", "witness": "Spotted the ladder lying by the woodpile, three metres from the garage. Ladders don't walk.", "repeats_evidence": "1A" },
+    { "id": "historian", "title": "The Family Historian", "secret": "Made up the family coat of arms.", "witness": "Saw an old news cutting about a Queensland romance scammer tucked into {victim.short}'s jacket.", "repeats_evidence": "3B" }
   ],
   "evidence": [
     { "id": "1A", "round": 1, "title": "Paramedic's note", "content": "{victim.short} died after a fall from the garage roof at about 3:42 pm. The ladder was found three metres away by the woodpile. It didn't fall: it was moved.", "establishes": ["time_of_death", "method"] },

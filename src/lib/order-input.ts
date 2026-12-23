@@ -21,7 +21,7 @@ export const GuestSchema = z.object({
 export const OrderInputSchema = z.object({
   story_id: z.string(),
   email: z.email("Please enter a valid email"),
-  guests: z.array(GuestSchema).min(6).max(16),
+  guests: z.array(GuestSchema).min(6).max(20),
   customisation: z.object({
     venue_name: text(60).min(1),
     area_name: text(60).min(1),
@@ -30,7 +30,7 @@ export const OrderInputSchema = z.object({
     victim_pronoun: z.enum(["he", "she", "they"]),
     pet: text(80),
     dinner_menu: text(120),
-    dress_code: text(140).min(1),
+    dress_code: text(140),
     tone: z.enum(["cosy", "classic", "spooky"]),
     killer_guest_id: z.string(),
     host_plays_detective: z.boolean(),
@@ -41,7 +41,10 @@ export const OrderInputSchema = z.object({
     host_name: text(40),
     invite_message: text(200),
     extra_family_details: text(500),
-  }),
+    custom_setting: text(400).optional().default(""),
+  }).refine((c) => c.dress_code || c.custom_setting, { message: "Please fill in the dress code", path: ["dress_code"] }),
+  /** All-stories bundle: a kit for every story, written for the same guests. */
+  bundle: z.boolean().optional().default(false),
   accepted_terms: z.literal(true, { error: "Please accept the terms" }),
 });
 

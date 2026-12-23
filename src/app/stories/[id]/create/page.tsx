@@ -56,10 +56,12 @@ export default async function CreatePage(props: PageProps<"/stories/[id]/create"
       <div className="mx-auto max-w-4xl px-5 py-10">
         <OrderForm
           storyId={e.id}
+          storyTitle={e.title}
           min={e.players.min}
           max={e.players.max}
           customisable={e.customisable}
           defaults={defaultCustomisation(e)}
+          otherStoryTitles={ENGINES.filter((x) => x.id !== e.id).map((x) => x.title)}
         />
       </div>
     </>

@@ -7,7 +7,7 @@
   "blurb": "A snowstorm has closed the mountain road, trapping everyone at the lodge for the night. The lodge's famous owner, a former ski champion, heads out for the nightly sauna and never returns. Someone jammed the door and turned the heat to max. Great for winter parties, Christmas in July and anyone who likes a fireside whodunnit.",
   "players": {
     "min": 6,
-    "max": 16
+    "max": 20
   },
   "age_rating": "16+",
   "duration_minutes": [
@@ -360,6 +360,34 @@
       "secret": "Has been wearing the Instructor's spare beanie all weekend.",
       "witness": "Knows only staff can get into the first-aid room.",
       "repeats_evidence": "1C"
+    },
+    {
+      "id": "forecaster",
+      "title": "The Avalanche Forecaster",
+      "secret": "Guesses every forecast and has never been wrong. Yet.",
+      "witness": "The snow started at 8:45 pm, so any footprints out to the sauna were made after that.",
+      "repeats_evidence": "2A"
+    },
+    {
+      "id": "ghostwriter",
+      "title": "The Ghostwriter",
+      "secret": "Has already written half the biography, badly.",
+      "witness": "Read the draft chapter where {victim.short} admits the team doctor gave {victim.him} something before the final.",
+      "repeats_evidence": "3A"
+    },
+    {
+      "id": "dj",
+      "title": "The Après-Ski DJ",
+      "secret": "Only knows three songs.",
+      "witness": "Was setting up in the kitchen and heard the boot room chime twice, at about 9:10 and 9:14.",
+      "repeats_evidence": "2B"
+    },
+    {
+      "id": "groomer",
+      "title": "The Snow Groomer",
+      "secret": "Has driven the groomer into a ditch twice this season.",
+      "witness": "Was first to reach the sauna hut and found the door jammed shut with a ski pole.",
+      "repeats_evidence": "1A"
     }
   ],
   "evidence": [

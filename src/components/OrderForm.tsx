@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { formatPartyDate } from "@/lib/dates";
 import type { Customisable, Customisation, GuestInput } from "@/lib/types";
+import { PRICING } from "@/lib/site";
 
 type Guest = Omit<GuestInput, "photo_key"> & { photo?: Blob; photoUrl?: string };
 
@@ -16,6 +17,19 @@ function stripPhoto(g: Guest): Omit<Guest, "photo" | "photoUrl"> {
 }
 
 const noop = () => () => {};
+
+/** True when any of the optional guest details have been filled in. */
+function hasExtras(g: Guest): boolean {
+  return !!(
+    g.habit.trim() ||
+    g.in_joke.trim() ||
+    g.character_name?.trim() ||
+    g.character_notes?.trim() ||
+    g.protected_from_killer ||
+    g.prefers_small_role ||
+    g.partner_guest_id
+  );
+}
 
 function newGuest(n: number): Guest {
   return {
@@ -63,16 +77,21 @@ async function toJpeg(file: File): Promise<Blob> {
 
 export default function OrderForm({
   storyId,
+  storyTitle,
   min,
   max,
   customisable,
   defaults,
+  otherStoryTitles,
 }: {
   storyId: string;
+  storyTitle: string;
   min: number;
   max: number;
   customisable: Customisable[];
   defaults: Customisation;
+  /** The other stories, for the all-stories bundle. */
+  otherStoryTitles: string[];
 }) {
   const draftKey = `cos-draft-${storyId}`;
   const [step, setStep] = useState(0);
@@ -82,6 +101,24 @@ export default function OrderForm({
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // "Your own setting": the same tested plot, moved somewhere the customer describes.
+  const [ownSetting, setOwnSetting] = useState(false);
+  // All-stories bundle: a kit for every story, written for the same guests.
+  const [bundle, setBundle] = useState(false);
+  // Which guests show their optional extras. Guest 1 starts open so people see the examples.
+  const [openExtras, setOpenExtras] = useState<Set<string>>(() => new Set(["g1"]));
+  const toggleExtras = (id: string) =>
+    setOpenExtras((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const today = useSyncExternalStore(
+    noop,
+    () => new Date().toLocaleDateString("en-CA"),
+    () => "",
+  );
 
   // A saved draft (without photos) from an earlier visit
   const savedDraft = useSyncExternalStore(
@@ -93,8 +130,12 @@ export default function OrderForm({
   const restoreDraft = () => {
     try {
       const d = JSON.parse(savedDraft ?? "null");
-      if (d?.guests?.length) setGuests(d.guests);
+      if (d?.guests?.length) {
+        setGuests(d.guests);
+        setOpenExtras(new Set((d.guests as Guest[]).filter(hasExtras).map((g) => g.id)));
+      }
       if (d?.c) setC({ ...defaults, ...d.c });
+      if (d?.ownSetting) setOwnSetting(true);
       if (d?.email) setEmail(d.email);
     } catch {}
     setDraftDismissed(true);
@@ -102,11 +143,47 @@ export default function OrderForm({
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (!touched) return;
-    localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email }));
-  }, [guests, c, email, draftKey, touched]);
+    localStorage.setItem(draftKey, JSON.stringify({ guests: guests.map(stripPhoto), c, email, ownSetting }));
+  }, [guests, c, email, ownSetting, draftKey, touched]);
 
-  const price = guests.length <= 10 ? "19.99" : "24.99";
+  const price = bundle ? PRICING.bundleLabel : PRICING.singleLabel;
   const set = <K extends keyof Customisation>(k: K, v: Customisation[K]) => setC((p) => ({ ...p, [k]: v }));
+
+  /** Switches between the story's own setting and the customer's. Clears story-specific names they haven't changed. */
+  const chooseOwnSetting = (own: boolean) => {
+    setOwnSetting(own);
+    setTouched(true);
+    const keys = ["venue_name", "area_name", "dress_code"] as const;
+    setC((p) => {
+      const next = { ...p };
+      for (const k of keys) {
+        if (own && p[k] === defaults[k]) next[k] = "";
+        if (!own && !p[k].trim()) next[k] = defaults[k];
+      }
+      return next;
+    });
+  };
+  // A link like /stories/x/create?setting=own opens with "Your own setting" chosen.
+  useEffect(() => {
+    // Read once after hydration: the page is static, so the server can't see the query string.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("setting") === "own") chooseOwnSetting(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const labelFor = (f: Customisable) => {
+    if (!ownSetting) return f.label;
+    if (f.key === "venue_name") return "Name of the place";
+    if (f.key === "area_name") return "Town or area";
+    if (f.key === "dress_code") return "Dress code (optional, we'll suggest one)";
+    return f.label;
+  };
+  const helpFor = (f: Customisable) => {
+    if (!ownSetting) return f.help;
+    if (f.key === "venue_name") return "For example: Raglan Surf Club, or Mum and Dad's place.";
+    if (f.key === "area_name") return "For example: Raglan.";
+    if (f.key === "dress_code") return "Leave blank and we'll pick one that suits your setting.";
+    return f.help;
+  };
   const setGuest = (id: string, patch: Partial<Guest>) => setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, ...patch } : g)));
 
   const addGuest = () => {
@@ -129,14 +206,21 @@ export default function OrderForm({
       if (guests.every((g) => g.protected_from_killer || g.age_band === "teen")) return "At least one adult guest must be allowed to be the killer.";
     }
     if (step === 1) {
-      for (const f of customisable) if (!String(c[f.key] ?? "").trim()) return `Please fill in "${f.label}".`;
+      if (ownSetting && (c.custom_setting ?? "").trim().length < 15)
+        return "Tell us a little more about your setting, so we can move the story there.";
+      for (const f of customisable) {
+        if (ownSetting && f.key === "dress_code") continue;
+        if (!String(c[f.key] ?? "").trim()) return `Please fill in "${labelFor(f)}".`;
+      }
     }
     if (step === 2) {
       if (!c.party_date) return "Please choose the party date.";
+      if (today && c.party_date < today) return "That party date has already passed. Please pick an upcoming date.";
       if (!/^\S+@\S+\.\S+$/.test(email)) return "Please enter your email so we can send your kit.";
     }
     return "";
-  }, [step, guests, c, email, customisable]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, guests, c, email, customisable, today, ownSetting]);
 
   const next = () => {
     if (stepError) return setError(stepError);
@@ -155,7 +239,8 @@ export default function OrderForm({
         story_id: storyId,
         email,
         accepted_terms: true,
-        customisation: c,
+        bundle,
+        customisation: { ...c, custom_setting: ownSetting ? (c.custom_setting ?? "").trim() : "" },
         guests: guests.map((g) => ({ ...stripPhoto(g), partner_guest_id: g.partner_guest_id ?? "" })),
       };
       fd.set("order", JSON.stringify(payload));
@@ -206,8 +291,22 @@ export default function OrderForm({
       {step === 0 && (
         <section>
           <p className="mb-6 leading-relaxed text-muted">
-            Tell us about each guest. The more you share, the funnier their character. Keep in-jokes kind — everyone will read them!
+            Tell us about each guest. Only a name, job and hobby are needed. Add more if you like: the more you share, the funnier their
+            character. Keep in-jokes kind, everyone will read them!
           </p>
+          <div className="mb-6 rounded-xl border border-gold/50 bg-white p-4 text-sm leading-relaxed shadow-sm">
+            {ownSetting ? (
+              <>
+                <span className="font-bold text-plum">Your own setting is on.</span> You&apos;ll describe your place and occasion in the next
+                step, and we&apos;ll move {storyTitle} there.
+              </>
+            ) : (
+              <>
+                <span className="font-bold text-plum">Want it somewhere else?</span> In the next step you can move {storyTitle} to your own
+                setting, like your rugby club or office party, at no extra cost.
+              </>
+            )}
+          </div>
           <div className="space-y-6">
             {guests.map((g, i) => (
               <div
@@ -273,71 +372,92 @@ export default function OrderForm({
                         <option value="older">Older adult</option>
                       </select>
                     </div>
+                    <div>
+                      <label htmlFor={`${g.id}-job`} className="label">Job (real or retired)</label>
+                      <input id={`${g.id}-job`} className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${g.id}-hobby`} className="label">Hobby or passion</label>
+                      <input id={`${g.id}-hobby`} className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor={`${g.id}-job`} className="label">Job (real or retired)</label>
-                    <input id={`${g.id}-job`} className="field" value={g.job} maxLength={80} onChange={(e) => setGuest(g.id, { job: e.target.value })} placeholder={i === 0 ? "Primary teacher" : ""} />
+                <button
+                  type="button"
+                  onClick={() => toggleExtras(g.id)}
+                  aria-expanded={openExtras.has(g.id)}
+                  aria-controls={`${g.id}-extras`}
+                  className="mt-4 flex w-full items-center justify-between gap-3 rounded-lg border border-line/80 bg-paper/60 px-4 py-2.5 text-left text-sm font-bold text-plum transition hover:border-plum/40"
+                >
+                  <span>
+                    {openExtras.has(g.id) ? "Hide extra details" : `Add more about ${g.name.trim() || `guest ${i + 1}`}`}
+                    <span className="ml-2 font-normal text-muted">
+                      {hasExtras(g) && !openExtras.has(g.id) ? "(added)" : "(optional: habits, in-jokes, who can't be the killer)"}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className={`text-gold transition ${openExtras.has(g.id) ? "rotate-45" : ""}`}>
+                    +
+                  </span>
+                </button>
+                {openExtras.has(g.id) && (
+                  <div id={`${g.id}-extras`}>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor={`${g.id}-habit`} className="label">A famous habit (optional)</label>
+                        <input id={`${g.id}-habit`} className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them (optional)</label>
+                        <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-charname`} className="label">Preferred character name (optional)</label>
+                        <input id={`${g.id}-charname`} className="field" value={g.character_name ?? ""} maxLength={60} onChange={(e) => setGuest(g.id, { character_name: e.target.value })} placeholder={i === 0 ? "Aunty Sue Brightwater (leave blank to invent one)" : "Leave blank to invent one"} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${g.id}-charnotes`} className="label">Character description or vibe (optional)</label>
+                        <input id={`${g.id}-charnotes`} className="field" value={g.character_notes ?? ""} maxLength={280} onChange={(e) => setGuest(g.id, { character_notes: e.target.value })} placeholder={i === 0 ? "Dramatic, secretly competitive, brings her own secateurs" : "Any personality or backstory notes"} />
+                      </div>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={g.protected_from_killer} onChange={(e) => setGuest(g.id, { protected_from_killer: e.target.checked })} />
+                        Can&apos;t be the killer
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={g.prefers_small_role} onChange={(e) => setGuest(g.id, { prefers_small_role: e.target.checked })} />
+                        Prefers a smaller role
+                      </label>
+                      <label className="flex items-center gap-2">
+                        Partner at the party:
+                        <select
+                          className="rounded border border-line bg-white px-2 py-1"
+                          value={g.partner_guest_id ?? ""}
+                          onChange={(e) => {
+                            const pid = e.target.value || undefined;
+                            setGuests((gs) =>
+                              gs.map((x) => {
+                                if (x.id === g.id) return { ...x, partner_guest_id: pid };
+                                if (pid && x.id === pid) return { ...x, partner_guest_id: g.id };
+                                if (x.partner_guest_id === g.id && x.id !== pid) return { ...x, partner_guest_id: undefined };
+                                return x;
+                              }),
+                            );
+                          }}
+                        >
+                          <option value="">None</option>
+                          {guests
+                            .filter((x) => x.id !== g.id)
+                            .map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.name || `Guest ${guests.indexOf(x) + 1}`}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </div>
                   </div>
-                  <div>
-                    <label htmlFor={`${g.id}-hobby`} className="label">Hobby or passion</label>
-                    <input id={`${g.id}-hobby`} className="field" value={g.hobby} maxLength={80} onChange={(e) => setGuest(g.id, { hobby: e.target.value })} placeholder={i === 0 ? "Growing prize roses" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-habit`} className="label">A famous habit</label>
-                    <input id={`${g.id}-habit`} className="field" value={g.habit} maxLength={120} onChange={(e) => setGuest(g.id, { habit: e.target.value })} placeholder={i === 0 ? "Corrects everyone's grammar" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-joke`} className="label">A kind in-joke about them</label>
-                    <input id={`${g.id}-joke`} className="field" value={g.in_joke} maxLength={160} onChange={(e) => setGuest(g.id, { in_joke: e.target.value })} placeholder={i === 0 ? "The great pavlova collapse of 2019" : ""} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-charname`} className="label">Preferred character name (optional)</label>
-                    <input id={`${g.id}-charname`} className="field" value={g.character_name ?? ""} maxLength={60} onChange={(e) => setGuest(g.id, { character_name: e.target.value })} placeholder={i === 0 ? "Aunty Sue Brightwater (leave blank to invent one)" : "Leave blank to invent one"} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${g.id}-charnotes`} className="label">Character description or vibe (optional)</label>
-                    <input id={`${g.id}-charnotes`} className="field" value={g.character_notes ?? ""} maxLength={280} onChange={(e) => setGuest(g.id, { character_notes: e.target.value })} placeholder={i === 0 ? "Dramatic, secretly competitive, brings her own secateurs" : "Any personality or backstory notes"} />
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={g.protected_from_killer} onChange={(e) => setGuest(g.id, { protected_from_killer: e.target.checked })} />
-                    Can&apos;t be the killer
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={g.prefers_small_role} onChange={(e) => setGuest(g.id, { prefers_small_role: e.target.checked })} />
-                    Prefers a smaller role
-                  </label>
-                  <label className="flex items-center gap-2">
-                    Partner at the party:
-                    <select
-                      className="rounded border border-line bg-white px-2 py-1"
-                      value={g.partner_guest_id ?? ""}
-                      onChange={(e) => {
-                        const pid = e.target.value || undefined;
-                        setGuests((gs) =>
-                          gs.map((x) => {
-                            if (x.id === g.id) return { ...x, partner_guest_id: pid };
-                            if (pid && x.id === pid) return { ...x, partner_guest_id: g.id };
-                            if (x.partner_guest_id === g.id && x.id !== pid) return { ...x, partner_guest_id: undefined };
-                            return x;
-                          }),
-                        );
-                      }}
-                    >
-                      <option value="">None</option>
-                      {guests
-                        .filter((x) => x.id !== g.id)
-                        .map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name || `Guest ${guests.indexOf(x) + 1}`}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                </div>
+                )}
               </div>
             ))}
           </div>
@@ -351,48 +471,98 @@ export default function OrderForm({
 
       {step === 1 && (
         <section className="space-y-5">
+          <fieldset>
+            <legend className="label mb-2">Where is it set?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { own: false, title: `Keep the ${storyTitle} setting`, detail: "Rename the place and the victim if you like.", extra: "Included" },
+                {
+                  own: true,
+                  title: "Move it to your own setting",
+                  detail: "Your rugby club, your office party, a 70s disco. Same tested plot, rewritten for your place.",
+                  extra: "Included · no extra cost",
+                },
+              ].map((o) => (
+                <label
+                  key={String(o.own)}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm transition ${
+                    ownSetting === o.own ? "border-plum bg-white shadow-sm" : "border-line bg-white/60 hover:border-plum/40"
+                  }`}
+                >
+                  <input type="radio" name="setting" className="mt-0.5 shrink-0 self-start" checked={ownSetting === o.own} onChange={() => chooseOwnSetting(o.own)} />
+                  <span>
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold text-ink">
+                      {o.title}
+                      <span className="text-xs font-bold text-gold">{o.extra}</span>
+                    </span>
+                    <span className="mt-1 block leading-relaxed text-muted">{o.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {ownSetting && (
+            <div>
+              <label htmlFor="c-custom-setting" className="label">
+                Describe your setting
+              </label>
+              <textarea
+                id="c-custom-setting"
+                className="field min-h-24"
+                maxLength={400}
+                value={c.custom_setting ?? ""}
+                onChange={(e) => set("custom_setting", e.target.value)}
+                placeholder="Mum's 60th at the Raglan surf club, with a sausage sizzle, a meat raffle and the club's ancient trophy cabinet."
+              />
+              <p className="mt-1 text-xs text-muted">
+                Where it happens and what the occasion is. We keep the plot, clues and solution, and rewrite the places, people and props to fit.
+              </p>
+            </div>
+          )}
           <p className="text-muted">Change anything you like. The story&apos;s clues and solution stay exactly the same.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {customisable.map((f) => (
               <div key={f.key}>
-                <label className="label">{f.label}</label>
+                <label htmlFor={`c-${f.key}`} className="label">
+                  {labelFor(f)}
+                </label>
                 {f.key === "victim_pronoun" ? (
-                  <select className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
+                  <select id={`c-${f.key}`} className="field" value={c.victim_pronoun} onChange={(e) => set("victim_pronoun", e.target.value as Customisation["victim_pronoun"])}>
                     <option value="he">he</option>
                     <option value="she">she</option>
                     <option value="they">they</option>
                   </select>
                 ) : (
-                  <input className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
+                  <input id={`c-${f.key}`} className="field" value={String(c[f.key] ?? "")} maxLength={140} onChange={(e) => set(f.key, e.target.value as never)} />
                 )}
-                {f.help && <p className="mt-1 text-xs text-muted">{f.help}</p>}
+                {helpFor(f) && <p className="mt-1 text-xs text-muted">{helpFor(f)}</p>}
               </div>
             ))}
             <div>
-              <label className="label">Family pet to include (optional)</label>
-              <input className="field" value={c.pet} maxLength={80} onChange={(e) => set("pet", e.target.value)} placeholder="Biscuit the labrador" />
+              <label htmlFor="c-pet" className="label">Family pet to include (optional)</label>
+              <input id="c-pet" className="field" value={c.pet} maxLength={80} onChange={(e) => set("pet", e.target.value)} placeholder="Biscuit the labrador" />
             </div>
             <div>
-              <label className="label">What&apos;s for dinner (optional)</label>
-              <input className="field" value={c.dinner_menu} maxLength={120} onChange={(e) => set("dinner_menu", e.target.value)} placeholder="Roast lamb, then pavlova" />
+              <label htmlFor="c-dinner" className="label">What&apos;s for dinner (optional)</label>
+              <input id="c-dinner" className="field" value={c.dinner_menu} maxLength={120} onChange={(e) => set("dinner_menu", e.target.value)} placeholder="Roast lamb, then pavlova" />
             </div>
             <div>
-              <label className="label">Tone</label>
-              <select className="field" value={c.tone} onChange={(e) => set("tone", e.target.value as Customisation["tone"])}>
+              <label htmlFor="c-tone" className="label">Tone</label>
+              <select id="c-tone" className="field" value={c.tone} onChange={(e) => set("tone", e.target.value as Customisation["tone"])}>
                 <option value="cosy">Cosy and silly</option>
                 <option value="classic">Classic whodunnit</option>
                 <option value="spooky">Spooky (still not gory)</option>
               </select>
             </div>
             <div>
-              <label className="label">Who is the killer?</label>
-              <select className="field" value={c.killer_guest_id} onChange={(e) => set("killer_guest_id", e.target.value)}>
+              <label htmlFor="c-killer" className="label">Who is the killer?</label>
+              <select id="c-killer" className="field" value={c.killer_guest_id} onChange={(e) => set("killer_guest_id", e.target.value)}>
                 <option value="random">Surprise me (picked at random)</option>
                 {guests
                   .filter((g) => g.age_band !== "teen")
                   .map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.name || g.id}
+                      {g.name || `Guest ${guests.indexOf(g) + 1}`}
                     </option>
                   ))}
               </select>
@@ -400,8 +570,8 @@ export default function OrderForm({
             </div>
           </div>
           <div>
-            <label className="label">Anything else about your family we could weave in? (optional)</label>
-            <textarea
+            <label htmlFor="c-extra" className="label">Anything else about your family we could weave in? (optional)</label>
+            <textarea id="c-extra"
               className="field min-h-24"
               maxLength={500}
               value={c.extra_family_details}
@@ -425,42 +595,93 @@ export default function OrderForm({
       {step === 2 && (
         <section className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Party date</label>
-            <input type="date" className="field" value={c.party_date} onChange={(e) => set("party_date", e.target.value)} />
+            <label htmlFor="c-party-date" className="label">Party date</label>
+            <input id="c-party-date" type="date" min={today || undefined} className="field" value={c.party_date} onChange={(e) => set("party_date", e.target.value)} />
           </div>
           <div>
-            <label className="label">Start time</label>
-            <input className="field" value={c.party_time} maxLength={20} onChange={(e) => set("party_time", e.target.value)} />
+            <label htmlFor="c-party-time" className="label">Start time</label>
+            <input id="c-party-time" className="field" value={c.party_time} maxLength={20} onChange={(e) => set("party_time", e.target.value)} />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Address for the invitations (optional)</label>
-            <input className="field" value={c.party_address} maxLength={140} onChange={(e) => set("party_address", e.target.value)} />
+            <label htmlFor="c-address" className="label">Address for the invitations (optional)</label>
+            <input id="c-address" className="field" value={c.party_address} maxLength={140} onChange={(e) => set("party_address", e.target.value)} />
           </div>
           <div>
-            <label className="label">Host&apos;s name for the invitations</label>
-            <input className="field" value={c.host_name} maxLength={40} onChange={(e) => set("host_name", e.target.value)} />
+            <label htmlFor="c-host" className="label">Host&apos;s name for the invitations</label>
+            <input id="c-host" className="field" value={c.host_name} maxLength={40} onChange={(e) => set("host_name", e.target.value)} />
           </div>
           <div>
-            <label className="label">Your email (we send the kit here)</label>
-            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="c-email" className="label">Your email (we send the kit here)</label>
+            <input id="c-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">A note on the invitations (optional)</label>
-            <input className="field" value={c.invite_message} maxLength={200} onChange={(e) => set("invite_message", e.target.value)} placeholder="BYO torch. And an alibi." />
+            <label htmlFor="c-invite" className="label">A note on the invitations (optional)</label>
+            <input id="c-invite" className="field" value={c.invite_message} maxLength={200} onChange={(e) => set("invite_message", e.target.value)} placeholder="BYO torch. And an alibi." />
           </div>
         </section>
       )}
 
       {step === 3 && (
         <section>
+          <fieldset className="mb-6">
+            <legend className="label">
+              Which kits would you like?
+              {PRICING.onSale && (
+                <span className="ml-2 rounded-full bg-crimson px-2.5 py-0.5 text-xs font-bold tracking-wide text-paper uppercase">
+                  {PRICING.saleName}
+                </span>
+              )}
+            </legend>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition ${!bundle ? "border-pounamu ring-2 ring-pounamu/30" : "border-line"}`}
+              >
+                <input type="radio" name="kit-choice" className="mt-1" checked={!bundle} onChange={() => setBundle(false)} />
+                <span>
+                  <span className="block font-bold text-ink">Just {storyTitle}</span>
+                  <span className="mt-1 block text-lg font-bold text-pounamu">
+                    {PRICING.singleLabel}
+                    {PRICING.onSale && (
+                      <span className="ml-2 text-sm font-normal text-muted line-through">{PRICING.regularSingleLabel}</span>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-sm text-muted">One personalised kit for your {guests.length} guests.</span>
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition ${bundle ? "border-pounamu ring-2 ring-pounamu/30" : "border-line"}`}
+              >
+                <input type="radio" name="kit-choice" className="mt-1" checked={bundle} onChange={() => setBundle(true)} />
+                <span>
+                  <span className="block font-bold text-ink">
+                    All {PRICING.storyCount} murder mysteries <span className="text-crimson">· Best value</span>
+                  </span>
+                  <span className="mt-1 block text-lg font-bold text-pounamu">
+                    {PRICING.bundleLabel}
+                    <span className="ml-2 text-sm font-normal text-muted">
+                      save {PRICING.bundleSavingLabel} vs {PRICING.separateTotalLabel} separately
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-sm text-muted">
+                    This kit plus {otherStoryTitles.join(", ")}, all starring the same guests. Enough game nights to last the summer.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <div className="rounded-lg border border-line bg-white p-6">
             <p className="font-display text-2xl text-plum">
-              {guests.length} guests · NZ${price}
+              {guests.length} guests · {price}
             </p>
             <ul className="mt-4 space-y-1 text-sm">
               <li>
                 <strong>Setting:</strong> {c.venue_name}, {c.area_name}
               </li>
+              {ownSetting && (
+                <li>
+                  <strong>Your own setting:</strong> {c.custom_setting}
+                </li>
+              )}
               <li>
                 <strong>Victim:</strong> {c.victim_name}
               </li>
@@ -474,12 +695,17 @@ export default function OrderForm({
               <li>
                 <strong>Guests:</strong> {guests.map((g) => g.name).join(", ")}
               </li>
+              {bundle && (
+                <li>
+                  <strong>Also included:</strong> {otherStoryTitles.join(", ")} (each in its own setting, with the same guests and party details)
+                </li>
+              )}
               <li>
                 <strong>Kit sent to:</strong> {email}
               </li>
             </ul>
             <p className="mt-4 text-sm text-muted">
-              Your printable PDF kit will be ready to download about 3 minutes after you pay. Want to tweak a character name, description, or party detail afterwards? You can edit everything right on your kit page after purchase and rebuild your PDFs anytime.
+              {bundle ? "Your printable PDF kits" : "Your printable PDF kit"} will be ready to download a few minutes after you pay. Every kit is fully customisable: change any character name, bio or party detail right on your kit page and rebuild your PDFs anytime.
             </p>
             <label className="mt-4 flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
@@ -503,7 +729,11 @@ export default function OrderForm({
 
       <div className="mt-8 flex justify-between">
         {step > 0 ? (
-          <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>
+          <button type="button" className="btn-ghost" onClick={() => {
+              setError("");
+              setStep(step - 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}>
             Back
           </button>
         ) : (
@@ -515,7 +745,7 @@ export default function OrderForm({
           </button>
         ) : (
           <button type="button" className="btn" onClick={submit} disabled={busy}>
-            {busy ? "Sending you to payment..." : `Pay NZ$${price}`}
+            {busy ? "Sending you to payment..." : `Pay ${price}`}
           </button>
         )}
       </div>
